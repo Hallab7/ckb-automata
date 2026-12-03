@@ -17,6 +17,8 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 
+import { LoadingShell } from "../scaffold/loading-shell.tsx";
+
 import type {
   ApiNotificationPreferences,
   ApiSuccess,
@@ -144,11 +146,12 @@ function AccessGate({
       </InlineNotice>
     );
   }
-  if (status === "authenticating" || status === "loading") {
+  if (status === "loading") return <LoadingShell layout="list" />;
+  if (status === "authenticating") {
     return (
       <div className="settings-loading" aria-live="polite">
         <RefreshCw aria-hidden="true" size={20} />
-        {status === "authenticating" ? "Waiting for wallet approval..." : "Loading settings..."}
+        Waiting for wallet approval...
       </div>
     );
   }

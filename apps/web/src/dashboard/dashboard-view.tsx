@@ -291,11 +291,6 @@ export function AutomationDashboardSkeleton({
       <header className="app-page-header">
         <div className="app-page-header__copy">
           <Heading>{embedded ? "Payment automations" : "Nervos DAO Harvest"}</Heading>
-          <p>
-            {embedded
-              ? "Monitor scheduled and recurring payments."
-              : "Loading the testnet workspace."}
-          </p>
         </div>
         <span aria-hidden="true" className="automation-loading__action" />
       </header>

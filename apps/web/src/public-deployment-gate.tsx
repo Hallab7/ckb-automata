@@ -8,7 +8,7 @@ import { createApiClient, type AutomataApiClient } from "@ckb-automata/api-clien
 import { Button, InlineNotice } from "@ckb-automata/ui";
 
 import { AutomationDashboardSkeleton } from "./dashboard/dashboard-view.tsx";
-import { AutomationDetailSkeleton } from "./detail/job-detail-view.tsx";
+import { LoadingShell } from "./scaffold/loading-shell.tsx";
 import {
   assertPublicDeploymentIdentity,
   requiresPublicDeploymentVerification,
@@ -71,16 +71,11 @@ export function PublicDeploymentGate({ children }: Readonly<{ children: ReactNod
   }
   if (state === "checking") {
     if (pathname === "/automations") return <AutomationDashboardSkeleton />;
-    if (/^\/automations\/[^/]+$/.test(pathname) && pathname !== "/automations/new") {
-      return <AutomationDetailSkeleton />;
+    if (pathname.startsWith("/automations/new/")) return <LoadingShell layout="setup" />;
+    if (pathname.startsWith("/automations/") && pathname !== "/automations/new") {
+      return <LoadingShell layout="detail" />;
     }
-    return (
-      <section aria-busy="true" aria-live="polite" className="app-deployment-gate">
-        <span className="app-deployment-gate__spinner" />
-        <h1>Verifying public deployment</h1>
-        <p>Checking the CKB testnet genesis and contract manifest before loading live data.</p>
-      </section>
-    );
+    return <LoadingShell />;
   }
   return (
     <section aria-labelledby="deployment-gate-title" className="app-page">

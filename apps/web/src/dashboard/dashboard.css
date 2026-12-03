@@ -565,9 +565,9 @@
 .automation-loading__toolbar > span,
 .automation-loading__heading,
 .automation-loading__row > span {
-  animation: app-loading-pulse 1.4s ease-in-out infinite;
-  background: var(--ui-color-surface-subtle);
-  border-radius: var(--ui-radius-sm);
+  animation: app-loading-pulse 1.6s ease-in-out infinite;
+  background: #d2dfd3;
+  border-radius: 0.55rem;
 }
 
 .automation-loading__action {
@@ -576,6 +576,8 @@
 }
 
 .automation-loading__overview {
+  animation: none;
+  background: var(--workspace-wash, var(--ui-color-surface-subtle));
   border: 1px solid var(--ui-color-border);
   display: grid;
   gap: var(--ui-space-5);
@@ -611,8 +613,9 @@
 }
 
 .automation-loading__heading {
-  border-radius: 0;
-  height: 2.75rem;
+  width: min(40%, 12rem);
+  height: 0.8rem;
+  margin-inline: var(--ui-space-4);
 }
 
 .automation-loading__row {

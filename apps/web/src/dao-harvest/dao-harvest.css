@@ -88,19 +88,6 @@
   color: var(--ui-color-text-muted);
   padding-top: var(--ui-space-4);
 }
-.harvest-dashboard__skeleton,
-.harvest-detail__skeleton {
-  display: grid;
-  gap: var(--ui-space-3);
-}
-.harvest-dashboard__skeleton span,
-.harvest-detail__skeleton span {
-  animation: harvest-pulse 1.2s ease-in-out infinite alternate;
-  background: var(--ui-color-surface-subtle);
-  display: block;
-  height: 4.5rem;
-}
-
 .harvest-detail {
   margin-inline: auto;
   max-width: 72rem;
@@ -251,11 +238,6 @@
   display: inline-flex;
   gap: var(--ui-space-1);
 }
-@keyframes harvest-pulse {
-  to {
-    opacity: 0.45;
-  }
-}
 
 @media (max-width: 48rem) {
   .harvest-detail__summary {
@@ -298,13 +280,6 @@
     align-items: start;
     flex-direction: column;
     gap: var(--ui-space-1);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .harvest-dashboard__skeleton span,
-  .harvest-detail__skeleton span {
-    animation: none;
   }
 }
 

@@ -1,0 +1,91 @@
+.app-skeleton {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.app-viewport > .app-skeleton {
+  width: min(100% - 2rem, 72rem);
+  margin: 2rem auto;
+}
+
+.app-skeleton__panel {
+  min-width: 0;
+  padding: clamp(1rem, 3vw, 1.65rem);
+  border: 1px solid var(--ui-color-border);
+  border-radius: var(--workspace-radius, var(--ui-radius-lg));
+  background: var(--workspace-wash, var(--ui-color-surface-subtle));
+}
+
+.app-skeleton__header,
+.app-skeleton__row > div {
+  display: grid;
+  align-content: center;
+  min-width: 0;
+  gap: 0.6rem;
+}
+
+.app-skeleton__header {
+  min-height: 7rem;
+}
+
+.app-skeleton__line {
+  display: block;
+  width: min(100%, 13rem);
+  height: 0.8rem;
+  border-radius: 0.4rem;
+  background: #d2dfd3;
+  animation: app-loading-pulse 1.6s ease-in-out infinite;
+}
+
+.app-skeleton__header .app-skeleton__line:first-child {
+  width: min(70%, 17rem);
+  height: 1.7rem;
+}
+
+.app-skeleton__header .app-skeleton__line:last-child {
+  width: min(90%, 24rem);
+}
+
+.app-skeleton__strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.app-skeleton__rows {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.app-skeleton__row {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.app-skeleton__row + .app-skeleton__row {
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--ui-color-border);
+}
+
+.app-skeleton__marker {
+  border-radius: 0.6rem;
+}
+
+.app-skeleton__row .app-skeleton__line:last-child {
+  width: min(80%, 8rem);
+  height: 0.65rem;
+}
+
+.app-skeleton__row > .app-skeleton__marker {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-skeleton__line {
+    animation: none;
+  }
+}

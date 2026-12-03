@@ -20,6 +20,7 @@ import {
 } from "@ckb-automata/nervdao-integration";
 import { Button, Dialog, InlineNotice, SelectField, TextField } from "@ckb-automata/ui";
 
+import { LoadingShell } from "../scaffold/loading-shell.tsx";
 import { useWalletSession } from "../ccc/session.tsx";
 import { ckbTestnetTransactionUrl } from "../ccc/wallet-display.ts";
 import { browserWebEnvironment } from "../environment.ts";
@@ -404,20 +405,7 @@ export function DaoHarvestV3Detail({ jobId }: Readonly<{ jobId: string }>) {
     };
   }, [api, jobId, retry]);
 
-  if (loadState === "loading")
-    return (
-      <section
-        aria-busy="true"
-        aria-label="Loading harvest automation"
-        className="app-page harvest-detail"
-      >
-        <div className="harvest-detail__skeleton">
-          <span />
-          <span />
-          <span />
-        </div>
-      </section>
-    );
+  if (loadState === "loading") return <LoadingShell layout="detail" />;
   if (loadState === "not_found")
     return (
       <section className="app-page">

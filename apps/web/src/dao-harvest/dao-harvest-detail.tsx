@@ -12,6 +12,7 @@ import {
 } from "@ckb-automata/api-client";
 import { Button, Dialog, InlineNotice } from "@ckb-automata/ui";
 
+import { LoadingShell } from "../scaffold/loading-shell.tsx";
 import { useWalletSession } from "../ccc/session.tsx";
 import { ckbTestnetTransactionUrl, shortenCkbAddress } from "../ccc/wallet-display.ts";
 import { browserWebEnvironment } from "../environment.ts";
@@ -257,16 +258,7 @@ export function DaoHarvestDetail({ jobId }: Readonly<{ jobId: string }>) {
     };
   }, [client, jobId, retry]);
 
-  if (state === "loading")
-    return (
-      <section className="app-page harvest-detail">
-        <div className="harvest-detail__skeleton" aria-label="Loading harvest automation">
-          <span />
-          <span />
-          <span />
-        </div>
-      </section>
-    );
+  if (state === "loading") return <LoadingShell layout="detail" />;
   if (state === "not_found")
     return (
       <section className="app-page">

@@ -345,14 +345,6 @@
   padding: clamp(1rem, 3vw, 1.5rem);
 }
 
-.app-shell .app-deployment-gate {
-  align-content: center;
-  padding: clamp(1rem, 3vw, 2rem);
-  border: 1px solid var(--workspace-border);
-  border-radius: var(--workspace-radius);
-  background: #fbfdf9;
-}
-
 @media (max-width: 64rem) {
   .app-shell .setup-progress {
     padding: 0.25rem;

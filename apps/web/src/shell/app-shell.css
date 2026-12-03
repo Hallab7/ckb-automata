@@ -519,25 +519,6 @@
   margin: var(--ui-space-1) 0 0;
 }
 
-.app-loading {
-  display: grid;
-  gap: var(--ui-space-4);
-}
-
-.app-loading__bar {
-  animation: app-loading-pulse 1.4s ease-in-out infinite;
-  background: var(--ui-color-surface-subtle);
-  border-radius: var(--ui-radius-md);
-  display: block;
-  height: 2rem;
-  width: min(22rem, 100%);
-}
-
-.app-loading__bar--short {
-  height: 1rem;
-  width: min(14rem, 72%);
-}
-
 .app-mobile-nav {
   display: flex;
   flex-direction: column;
@@ -714,11 +695,5 @@
     left: var(--ui-space-4);
     max-width: calc(100vw - 2rem);
     right: auto;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .app-loading__bar {
-    animation: none;
   }
 }

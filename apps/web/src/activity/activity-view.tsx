@@ -6,6 +6,7 @@ import Link from "next/link";
 import type { ApiActivity } from "@ckb-automata/api-client";
 import { Button, InlineNotice, SelectField } from "@ckb-automata/ui";
 
+import { LoadingShell } from "../scaffold/loading-shell.tsx";
 import { ckbTestnetBlockUrl, ckbTestnetTransactionUrl } from "../ccc/wallet-display.ts";
 import {
   activityLabel,
@@ -194,11 +195,7 @@ export function ActivityView({
         </p>
       </InlineNotice>
 
-      {loadState === "loading" ? (
-        <div className="activity-loading" aria-live="polite">
-          <RefreshCw aria-hidden="true" size={20} /> Loading activity...
-        </div>
-      ) : null}
+      {loadState === "loading" ? <LoadingShell layout="list" /> : null}
       {loadState === "error" ? (
         <InlineNotice title="Activity unavailable" tone="danger">
           <p>{error ?? "The activity feed could not be loaded."}</p>

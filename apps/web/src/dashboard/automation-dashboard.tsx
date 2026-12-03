@@ -2,7 +2,7 @@
 
 import { Activity, BookOpenText, Landmark, Plus } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
   createApiClient,
@@ -27,16 +27,31 @@ import type { DashboardJob, RecipientAmountsByJob } from "./dashboard-model.ts";
 import { DaoHarvestDashboard } from "../dao-harvest/dao-harvest-dashboard.tsx";
 
 const PAGE_SIZE = 12;
-const FIRST_PAGE_REFRESH_MS = 15_000;
+const DASHBOARD_REFRESH_MS = 15_000;
 const EMPTY_ITEMS: ApiJobList["items"] = Object.freeze([]);
 
 interface LoadedDashboardPage {
+  readonly cursor?: ApiQuery<"JobsController_list">["cursor"];
   readonly loadedAt: string;
   readonly referenceBlock?: string;
   readonly response: ApiJobList;
 }
 
-type SummaryLoadState = "error" | "loading" | "ready";
+interface DashboardSnapshot {
+  readonly key: string;
+  readonly pages: readonly LoadedDashboardPage[];
+  readonly pageIndex: number;
+  readonly recipientAmounts: RecipientAmountsByJob;
+  readonly exactSummary: ApiJobList["summary"] | undefined;
+}
+
+// Kept in this browser tab so detail-page navigation can restore the list immediately.
+let lastDashboard: DashboardSnapshot | undefined;
+let dashboardSelection: { mode: DashboardMode; state: string; template: string } = {
+  mode: "public",
+  state: "",
+  template: "",
+};
 
 function browserApiClient(): AutomataApiClient {
   const environment = browserWebEnvironment();
@@ -89,7 +104,6 @@ function fullSummaryQuery(query: ApiQuery<"JobsController_list">): ApiQuery<"Job
 
 export function AutomationDashboard() {
   const session = useWalletSession();
-  const verifiedNetwork = usePublicDeploymentMetadata();
   const apiResult = useMemo(() => {
     try {
       const provider = createLiveDataProvider(browserApiClient);
@@ -108,208 +122,24 @@ export function AutomationDashboard() {
     }
     return undefined;
   }, []);
-  const [mode, setMode] = useState<DashboardMode>("public");
-  const [stateFilter, setStateFilter] = useState("");
-  const [templateFilter, setTemplateFilter] = useState("");
-  const [pages, setPages] = useState<readonly LoadedDashboardPage[]>([]);
-  const [pageIndex, setPageIndex] = useState(0);
-  const [recipientAmounts, setRecipientAmounts] = useState<RecipientAmountsByJob>({});
-  const [exactSummary, setExactSummary] = useState<ApiJobList["summary"]>();
-  const [summaryLoadState, setSummaryLoadState] = useState<SummaryLoadState>("loading");
-  const [loadState, setLoadState] = useState<DashboardLoadState>("loading");
-  const [paginationError, setPaginationError] = useState<string>();
-  const [loadingPage, setLoadingPage] = useState(false);
-  const [refreshKey, setRefreshKey] = useState(0);
-  const [titles, setTitles] = useState<Readonly<Record<string, string>>>({});
-
-  const currentPage = pages[pageIndex];
-  const items = currentPage?.response.items ?? EMPTY_ITEMS;
-  const pendingItems = currentPage?.response.pendingItems ?? [];
-  const summary = exactSummary ?? currentPage?.response.summary;
-  const checkpointAt = currentPage?.loadedAt;
-  const checkpointBlock = currentPage?.referenceBlock;
-  const totalItems = currentPage?.response.page.totalItems ?? 0;
-
-  useEffect(() => setTitles(readAutomationTitles(window.localStorage)), [items]);
-
-  const query = useMemo<ApiQuery<"JobsController_list">>(
-    () => ({
-      limit: PAGE_SIZE,
-      ...(stateFilter
-        ? { state: stateFilter as NonNullable<ApiQuery<"JobsController_list">["state"]> }
-        : {}),
-      ...(templateFilter
-        ? { template: templateFilter as NonNullable<ApiQuery<"JobsController_list">["template"]> }
-        : {}),
-      summary: "compact",
-    }),
-    [stateFilter, templateFilter],
-  );
-
-  useEffect(() => {
-    if (apiResult.api === undefined) {
-      setPages([]);
-      setRecipientAmounts({});
-      setLoadState("error");
-      return;
-    }
-    if (mode === "owner") {
-      if (session.status !== "ready") {
-        setPages([]);
-        setRecipientAmounts({});
-        setLoadState("owner_required");
-        return;
-      }
-      if (session.detailsStatus === "loading") {
-        setPages([]);
-        setRecipientAmounts({});
-        setLoadState("loading");
-        return;
-      }
-      if (session.ownerLockHash === undefined) {
-        setPages([]);
-        setRecipientAmounts({});
-        setLoadState("error");
-        return;
-      }
-    }
-
-    let active = true;
-    setPages([]);
-    setPageIndex(0);
-    setRecipientAmounts({});
-    setExactSummary(undefined);
-    setSummaryLoadState("loading");
-    setPaginationError(undefined);
-    setLoadState("loading");
-    const request =
-      mode === "owner"
-        ? apiResult.api.listAccountJobs(session.ownerLockHash!, query)
-        : apiResult.api.listJobs(query);
-    void loadDashboardPage(apiResult.api, request, verifiedNetwork)
-      .then((page) => {
-        if (!active) return;
-        setPages([page]);
-        setLoadState("ready");
-        void loadRecipientAmounts(apiResult.api!, page.response.items)
-          .then((amounts) => {
-            if (active) setRecipientAmounts(amounts);
-          })
-          .then(() => {
-            if (!active) return undefined;
-            const summaryRequest =
-              mode === "owner"
-                ? apiResult.api!.listAccountJobs(session.ownerLockHash!, fullSummaryQuery(query))
-                : apiResult.api!.listJobs(fullSummaryQuery(query));
-            return summaryRequest.then((response) => {
-              if (!active) return;
-              setExactSummary(response.summary);
-              setSummaryLoadState("ready");
-            });
-          })
-          .catch(() => {
-            if (active) setSummaryLoadState("error");
-          });
-      })
-      .catch(() => {
-        if (!active) return;
-        setLoadState("error");
-      });
-    return () => {
-      active = false;
-    };
-  }, [
-    apiResult,
-    mode,
-    query,
-    refreshKey,
-    session.detailsStatus,
-    session.ownerLockHash,
-    session.status,
-    verifiedNetwork,
-  ]);
-
-  useEffect(() => {
-    if (apiResult.api === undefined || loadState !== "ready" || pageIndex !== 0) return;
-    if (mode === "owner" && session.ownerLockHash === undefined) return;
-    let active = true;
-    const refresh = () => {
-      const request =
-        mode === "owner"
-          ? apiResult.api!.listAccountJobs(session.ownerLockHash!, query)
-          : apiResult.api!.listJobs(query);
-      void loadDashboardPage(apiResult.api!, request)
-        .then((page) => {
-          if (!active) return;
-          setPages([page]);
-          void loadRecipientAmounts(apiResult.api!, page.response.items).then((amounts) => {
-            if (active) setRecipientAmounts((current) => ({ ...current, ...amounts }));
-          });
-          const summaryRequest =
-            mode === "owner"
-              ? apiResult.api!.listAccountJobs(session.ownerLockHash!, fullSummaryQuery(query))
-              : apiResult.api!.listJobs(fullSummaryQuery(query));
-          void summaryRequest
-            .then((response) => {
-              if (active) {
-                setExactSummary(response.summary);
-                setSummaryLoadState("ready");
-              }
-            })
-            .catch(() => {
-              // Keep the previous exact summary during a temporary refresh failure.
-            });
-        })
-        .catch(() => {
-          // Keep the last complete page when a background refresh is temporarily unavailable.
-        });
-    };
-    const timer = setInterval(refresh, FIRST_PAGE_REFRESH_MS);
-    window.addEventListener("focus", refresh);
-    return () => {
-      active = false;
-      clearInterval(timer);
-      window.removeEventListener("focus", refresh);
-    };
-  }, [apiResult.api, loadState, mode, pageIndex, query, session.ownerLockHash]);
-
-  const loadNextPage = useCallback(() => {
-    if (apiResult.api === undefined || loadingPage) return;
-    if (mode === "owner" && session.ownerLockHash === undefined) return;
-    const cached = pages[pageIndex + 1];
-    if (cached !== undefined) {
-      setPageIndex(pageIndex + 1);
-      setPaginationError(undefined);
-      return;
-    }
-    const nextCursor = currentPage?.response.page.nextCursor;
-    if (nextCursor === undefined || nextCursor === null) return;
-    setLoadingPage(true);
-    setPaginationError(undefined);
-    const cursorQuery = { ...query, cursor: nextCursor };
-    const request =
-      mode === "owner"
-        ? apiResult.api.listAccountJobs(session.ownerLockHash!, cursorQuery)
-        : apiResult.api.listJobs(cursorQuery);
-    void loadDashboardPage(apiResult.api, request)
-      .then((page) => {
-        setPages((current) => [...current.slice(0, pageIndex + 1), page]);
-        setPageIndex(pageIndex + 1);
-        void loadRecipientAmounts(apiResult.api!, page.response.items).then((amounts) => {
-          setRecipientAmounts((current) => ({ ...current, ...amounts }));
-        });
-      })
-      .catch((reason: unknown) => {
-        setPaginationError(requestErrorMessage("dashboard", reason));
-      })
-      .finally(() => setLoadingPage(false));
-  }, [apiResult, currentPage, loadingPage, mode, pageIndex, pages, query, session.ownerLockHash]);
-
-  const loadPreviousPage = useCallback(() => {
-    if (loadingPage || pageIndex === 0) return;
-    setPageIndex((current) => current - 1);
-    setPaginationError(undefined);
-  }, [loadingPage, pageIndex]);
+  const [selection, setSelection] = useState(() => dashboardSelection);
+  const { mode, state: stateFilter, template: templateFilter } = selection;
+  const updateSelection = (next: typeof dashboardSelection) => {
+    dashboardSelection = next;
+    setSelection(next);
+  };
+  const owner = mode === "owner" && session.status === "ready" ? session.ownerLockHash : undefined;
+  const ownerState =
+    mode !== "owner"
+      ? undefined
+      : session.status !== "ready"
+        ? "owner_required"
+        : session.detailsStatus === "loading"
+          ? "loading"
+          : owner === undefined
+            ? "error"
+            : undefined;
+  const scope = JSON.stringify([mode, owner, ownerState, stateFilter, templateFilter]);
 
   return (
     <div className="harvest-workspace">
@@ -337,10 +167,18 @@ export function AutomationDashboard() {
       </header>
       <div className="harvest-workspace__toolbar">
         <div aria-label="Automation ownership" className="automation-mode" role="group">
-          <button aria-pressed={mode === "owner"} onClick={() => setMode("owner")} type="button">
+          <button
+            aria-pressed={mode === "owner"}
+            onClick={() => updateSelection({ ...selection, mode: "owner" })}
+            type="button"
+          >
             My automations
           </button>
-          <button aria-pressed={mode === "public"} onClick={() => setMode("public")} type="button">
+          <button
+            aria-pressed={mode === "public"}
+            onClick={() => updateSelection({ ...selection, mode: "public" })}
+            type="button"
+          >
             Public testnet
           </button>
         </div>
@@ -368,40 +206,210 @@ export function AutomationDashboard() {
           </Link>
         </aside>
       </div>
-      <AutomationDashboardView
-        embedded
-        checkpointAt={checkpointAt}
-        checkpointBlock={checkpointBlock}
-        dataSourceLabel={LIVE_DATA_LABEL}
-        hasNextPage={currentPage?.response.page.nextCursor != null}
-        hasPreviousPage={pageIndex > 0}
-        items={items}
-        pendingItems={pendingItems}
-        loadState={loadState}
-        loadingPage={loadingPage}
+      <PaymentDashboard
+        api={apiResult.api}
+        cacheKey={scope}
+        key={scope}
         mode={mode}
-        pageIndex={pageIndex}
-        pageSize={PAGE_SIZE}
-        paginationError={paginationError}
-        recipientAmounts={recipientAmounts}
-        summary={summary}
-        summaryAmountsLoading={summaryLoadState === "loading"}
-        totalItems={totalItems}
-        onConnect={session.open}
-        onNextPage={loadNextPage}
-        onPreviousPage={loadPreviousPage}
-        onModeChange={setMode}
-        onRetry={() => {
-          session.refreshDetails();
-          setPaginationError(undefined);
-          setRefreshKey((current) => current + 1);
-        }}
-        onStateChange={setStateFilter}
-        onTemplateChange={setTemplateFilter}
+        owner={owner}
+        ownerState={ownerState}
         stateFilter={stateFilter}
         templateFilter={templateFilter}
-        titles={titles}
+        onStateChange={(state) => updateSelection({ ...selection, state })}
+        onTemplateChange={(template) => updateSelection({ ...selection, template })}
+        onModeChange={(mode) => updateSelection({ ...selection, mode })}
       />
     </div>
+  );
+}
+
+function PaymentDashboard({
+  api,
+  cacheKey,
+  mode,
+  owner,
+  ownerState,
+  stateFilter,
+  templateFilter,
+  onStateChange,
+  onTemplateChange,
+  onModeChange,
+}: Readonly<{
+  api: AutomataApiClient | undefined;
+  cacheKey: string;
+  mode: DashboardMode;
+  owner: string | undefined;
+  ownerState: DashboardLoadState | undefined;
+  stateFilter: string;
+  templateFilter: string;
+  onStateChange: (value: string) => void;
+  onTemplateChange: (value: string) => void;
+  onModeChange: (value: DashboardMode) => void;
+}>) {
+  const session = useWalletSession();
+  const verifiedNetwork = usePublicDeploymentMetadata();
+  const [initial] = useState(() => (lastDashboard?.key === cacheKey ? lastDashboard : undefined));
+  const [pages, setPages] = useState(initial?.pages ?? []);
+  const [pageIndex, setPageIndex] = useState(initial?.pageIndex ?? 0);
+  const [recipientAmounts, setRecipientAmounts] = useState(initial?.recipientAmounts ?? {});
+  const [exactSummary, setExactSummary] = useState(initial?.exactSummary);
+  const [summaryAmountsLoading, setSummaryAmountsLoading] = useState(initial === undefined);
+  const [loadState, setLoadState] = useState<DashboardLoadState>(initial ? "ready" : "loading");
+  const [paginationError, setPaginationError] = useState<string>();
+  const [loadingPage, setLoadingPage] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [titles, setTitles] = useState<Readonly<Record<string, string>>>({});
+  const nextRequest = useRef<AbortController | undefined>(undefined);
+  const currentPage = pages[pageIndex];
+  const cursor = currentPage?.cursor;
+  const items = currentPage?.response.items ?? EMPTY_ITEMS;
+
+  useEffect(() => setTitles(readAutomationTitles(window.localStorage)), [items]);
+  useEffect(() => {
+    if (pages.length === 0 || ownerState !== undefined) return;
+    lastDashboard = { key: cacheKey, pages, pageIndex, recipientAmounts, exactSummary };
+  }, [cacheKey, exactSummary, ownerState, pageIndex, pages, recipientAmounts]);
+  useEffect(() => () => nextRequest.current?.abort(), []);
+
+  const query = useMemo<ApiQuery<"JobsController_list">>(
+    () => ({
+      limit: PAGE_SIZE,
+      ...(stateFilter
+        ? { state: stateFilter as NonNullable<ApiQuery<"JobsController_list">["state"]> }
+        : {}),
+      ...(templateFilter
+        ? { template: templateFilter as NonNullable<ApiQuery<"JobsController_list">["template"]> }
+        : {}),
+      summary: "compact",
+    }),
+    [stateFilter, templateFilter],
+  );
+
+  const list = useCallback(
+    (request: ApiQuery<"JobsController_list">) =>
+      owner === undefined ? api!.listJobs(request) : api!.listAccountJobs(owner, request),
+    [api, owner],
+  );
+
+  useEffect(() => {
+    if (api === undefined || ownerState !== undefined || loadingPage) return;
+    let active = true;
+    let refreshing = false;
+    let initialNetwork = verifiedNetwork;
+    const refresh = async () => {
+      if (refreshing || nextRequest.current !== undefined) return;
+      refreshing = true;
+      try {
+        const request = list(cursor === undefined ? query : { ...query, cursor });
+        const page = await loadDashboardPage(api, request, initialNetwork);
+        initialNetwork = undefined;
+        if (!active || nextRequest.current !== undefined) return;
+        setPages((current) => {
+          const next =
+            current[pageIndex]?.response.page.nextCursor === page.response.page.nextCursor
+              ? [...current]
+              : current.slice(0, pageIndex + 1);
+          next[pageIndex] = { ...page, cursor };
+          return next;
+        });
+        setLoadState("ready");
+        const [amounts, summary] = await Promise.all([
+          loadRecipientAmounts(api, page.response.items),
+          list(fullSummaryQuery(query)).catch(() => undefined),
+        ]);
+        if (!active || nextRequest.current !== undefined) return;
+        setRecipientAmounts(amounts);
+        if (summary !== undefined) setExactSummary(summary.summary);
+        setSummaryAmountsLoading(false);
+      } catch {
+        if (active && nextRequest.current === undefined) {
+          setLoadState((current) => (current === "ready" ? current : "error"));
+        }
+      } finally {
+        refreshing = false;
+      }
+    };
+
+    void refresh();
+    const timer = setInterval(() => void refresh(), DASHBOARD_REFRESH_MS);
+    window.addEventListener("focus", refresh);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [api, cursor, list, loadingPage, ownerState, pageIndex, query, refreshKey, verifiedNetwork]);
+
+  const loadNextPage = () => {
+    if (api === undefined || ownerState !== undefined || nextRequest.current !== undefined) return;
+    if (pages[pageIndex + 1] !== undefined) {
+      setPageIndex(pageIndex + 1);
+      setPaginationError(undefined);
+      return;
+    }
+    const nextCursor = currentPage?.response.page.nextCursor;
+    if (nextCursor == null) return;
+
+    const request = new AbortController();
+    nextRequest.current = request;
+    setLoadingPage(true);
+    setPaginationError(undefined);
+    void loadDashboardPage(api, list({ ...query, cursor: nextCursor }))
+      .then((page) => {
+        if (request.signal.aborted) return;
+        setPages((current) => [
+          ...current.slice(0, pageIndex + 1),
+          { ...page, cursor: nextCursor },
+        ]);
+        setPageIndex(pageIndex + 1);
+      })
+      .catch((reason: unknown) => {
+        if (!request.signal.aborted) setPaginationError(requestErrorMessage("dashboard", reason));
+      })
+      .finally(() => {
+        if (request.signal.aborted) return;
+        nextRequest.current = undefined;
+        setLoadingPage(false);
+      });
+  };
+
+  return (
+    <AutomationDashboardView
+      embedded
+      checkpointAt={currentPage?.loadedAt}
+      checkpointBlock={currentPage?.referenceBlock}
+      dataSourceLabel={LIVE_DATA_LABEL}
+      hasNextPage={currentPage?.response.page.nextCursor != null}
+      hasPreviousPage={pageIndex > 0}
+      items={items}
+      pendingItems={currentPage?.response.pendingItems ?? []}
+      loadState={ownerState ?? (api === undefined ? "error" : loadState)}
+      loadingPage={loadingPage}
+      mode={mode}
+      pageIndex={pageIndex}
+      pageSize={PAGE_SIZE}
+      paginationError={paginationError}
+      recipientAmounts={recipientAmounts}
+      summary={exactSummary ?? currentPage?.response.summary}
+      summaryAmountsLoading={summaryAmountsLoading}
+      totalItems={currentPage?.response.page.totalItems ?? 0}
+      onConnect={session.open}
+      onNextPage={loadNextPage}
+      onPreviousPage={() => {
+        setPageIndex((current) => Math.max(0, current - 1));
+        setPaginationError(undefined);
+      }}
+      onModeChange={onModeChange}
+      onRetry={() => {
+        if (ownerState !== undefined) session.refreshDetails();
+        setPaginationError(undefined);
+        setRefreshKey((current) => current + 1);
+      }}
+      onStateChange={onStateChange}
+      onTemplateChange={onTemplateChange}
+      stateFilter={stateFilter}
+      templateFilter={templateFilter}
+      titles={titles}
+    />
   );
 }

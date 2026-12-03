@@ -4,15 +4,15 @@ import test from "node:test";
 
 test("dashboard consumes generated public and owner job reads", async () => {
   const source = await readFile(new URL("./automation-dashboard.tsx", import.meta.url), "utf8");
-  assert.match(source, /listJobs\(query\)/);
-  assert.match(source, /listAccountJobs\(session\.ownerLockHash!/);
+  assert.match(source, /api!\.listJobs\(request\)/);
+  assert.match(source, /api!\.listAccountJobs\(owner, request\)/);
   assert.match(source, /cursor: nextCursor/);
   assert.match(source, /stateFilter/);
   assert.match(source, /templateFilter/);
   assert.match(source, /summary: "compact"/);
   assert.match(source, /fullSummaryQuery/);
   assert.match(source, /usePublicDeploymentMetadata/);
-  assert.match(source, /loadDashboardPage\(apiResult\.api, request, verifiedNetwork\)/);
+  assert.match(source, /loadDashboardPage\(api, request, initialNetwork\)/);
   assert.match(source, /setLoadState\("ready"\)/);
   assert.ok(
     source.indexOf('setLoadState("ready")') < source.indexOf("fullSummaryQuery(query)"),

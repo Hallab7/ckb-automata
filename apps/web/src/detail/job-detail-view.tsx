@@ -20,6 +20,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
+
+import { LoadingShell } from "../scaffold/loading-shell.tsx";
 import type { ReactNode } from "react";
 
 import type { ApiJob, ApiJobEvents } from "@ckb-automata/api-client";
@@ -208,39 +210,7 @@ function EventTimelineItem({ event }: Readonly<{ event: DetailEvent }>) {
 }
 
 export function AutomationDetailSkeleton() {
-  return (
-    <section
-      aria-busy="true"
-      aria-label="Loading automation details"
-      className="app-page job-detail job-detail-loading"
-    >
-      <span className="ui-sr-only">Loading automation details</span>
-      <header aria-hidden="true" className="job-detail-loading__header">
-        <span />
-        <span />
-        <span />
-      </header>
-      <div aria-hidden="true" className="job-detail-loading__summary">
-        {[0, 1, 2, 3].map((item) => (
-          <span key={item} />
-        ))}
-      </div>
-      <div aria-hidden="true" className="job-detail-loading__columns">
-        {[0, 1].map((item) => (
-          <section key={item}>
-            <span />
-            <span />
-            <span />
-          </section>
-        ))}
-      </div>
-      <section aria-hidden="true" className="job-detail-loading__activity">
-        <span />
-        <span />
-        <span />
-      </section>
-    </section>
-  );
+  return <LoadingShell layout="detail" />;
 }
 
 export interface JobDetailViewProperties {

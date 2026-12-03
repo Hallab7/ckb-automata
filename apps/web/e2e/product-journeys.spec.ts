@@ -119,7 +119,10 @@ test("keeps loading and request failure states calm and stable", async ({ page }
 
   await page.goto("/fixtures/automation-detail");
   await page.getByRole("button", { name: "loading", exact: true }).click();
-  await expect(page.locator(".job-detail-loading")).toHaveAttribute("aria-busy", "true");
+  await expect(page.locator('.app-skeleton[data-layout="detail"]')).toHaveAttribute(
+    "aria-busy",
+    "true",
+  );
   await expectNoHorizontalOverflow(page);
 });
 

@@ -1,5 +1,7 @@
 import { Suspense } from "react";
 
+import { LoadingShell } from "../../../../../src/scaffold/loading-shell.tsx";
+
 import { InlineNotice } from "@ckb-automata/ui";
 
 import { browserWebEnvironment } from "../../../../../src/environment.ts";
@@ -19,7 +21,7 @@ export default function NewDaoHarvestV2AutomationPage() {
     );
   }
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<LoadingShell layout="setup" />}>
       <DaoHarvestV2Setup />
     </Suspense>
   );

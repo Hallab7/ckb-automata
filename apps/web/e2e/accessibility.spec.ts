@@ -163,7 +163,7 @@ test("reduced motion removes loading and overlay animation", async ({ page }) =>
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/fixtures/automation-dashboard");
   await page.getByRole("button", { name: "loading", exact: true }).click();
-  await expect(page.locator(".automation-loading__row").first()).toHaveCSS(
+  await expect(page.locator(".automation-loading__date").first()).toHaveCSS(
     "animation-name",
     "none",
   );

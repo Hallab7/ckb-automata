@@ -6,14 +6,12 @@ import { useEffect, useMemo, useState } from "react";
 
 import {
   createApiClient,
-  type ApiDaoHarvest,
-  type ApiDaoHarvestV2,
-  type ApiDaoHarvestV2List,
+  type AutomataApiClient,
   type ApiDaoHarvestV3,
-  type ApiPendingDaoHarvest,
 } from "@ckb-automata/api-client";
 import { Button, InlineNotice } from "@ckb-automata/ui";
 
+import { LoadingShell } from "../scaffold/loading-shell.tsx";
 import { useWalletSession } from "../ccc/session.tsx";
 import type { DashboardMode } from "../dashboard/dashboard-view.tsx";
 import { browserWebEnvironment } from "../environment.ts";
@@ -85,6 +83,18 @@ function HarvestPositionLink({
   );
 }
 
+function loadHarvestPositions(client: AutomataApiClient) {
+  return Promise.all([
+    client.listDaoHarvest({ limit: 20 }),
+    client.listDaoHarvestV2({ limit: 20 }),
+    client.listDaoHarvestV3({ limit: 20 }),
+  ]);
+}
+
+// The feeds are public. Owner filtering still uses the current wallet every render.
+let lastHarvestPositions: Awaited<ReturnType<typeof loadHarvestPositions>> | undefined;
+const HARVEST_REFRESH_MS = 15_000;
+
 export function DaoHarvestDashboard({ mode }: Readonly<{ mode: DashboardMode }>) {
   const session = useWalletSession();
   const client = useMemo(() => {
@@ -94,42 +104,47 @@ export function DaoHarvestDashboard({ mode }: Readonly<{ mode: DashboardMode }>)
       return undefined;
     }
   }, []);
-  const [items, setItems] = useState<readonly ApiDaoHarvest[]>([]);
-  const [pendingItems, setPendingItems] = useState<readonly ApiPendingDaoHarvest[]>([]);
-  const [v2Items, setV2Items] = useState<readonly ApiDaoHarvestV2[]>([]);
-  const [v3Items, setV3Items] = useState<readonly ApiDaoHarvestV3[]>([]);
-  const [v2PendingItems, setV2PendingItems] = useState<ApiDaoHarvestV2List["pendingItems"]>([]);
-  const [state, setState] = useState<"error" | "loading" | "ready">("loading");
+  const [positions, setPositions] = useState(() => lastHarvestPositions);
+  const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
   const [titles, setTitles] = useState<Readonly<Record<string, string>>>({});
+  const [legacy, v2, v3] = positions ?? [];
+  const items = legacy?.items ?? [];
+  const pendingItems = legacy?.pendingItems ?? [];
+  const v2Items = v2?.items ?? [];
+  const v2PendingItems = v2?.pendingItems ?? [];
+  const v3Items = v3?.items ?? [];
+  const state =
+    positions !== undefined ? "ready" : failed || client === undefined ? "error" : "loading";
 
-  useEffect(() => setTitles(readAutomationTitles(window.localStorage)), [items, v2Items, v3Items]);
+  useEffect(() => setTitles(readAutomationTitles(window.localStorage)), [positions]);
   useEffect(() => {
-    if (client === undefined) {
-      setState("error");
-      return;
-    }
+    if (client === undefined) return;
     let active = true;
-    setState("loading");
-    void Promise.all([
-      client.listDaoHarvest({ limit: 20 }),
-      client.listDaoHarvestV2({ limit: 20 }),
-      client.listDaoHarvestV3({ limit: 20 }),
-    ])
-      .then(([response, v2Response, v3Response]) => {
+    let refreshing = false;
+    const refresh = async () => {
+      if (refreshing) return;
+      refreshing = true;
+      try {
+        const result = await loadHarvestPositions(client);
         if (!active) return;
-        setItems(response.items ?? []);
-        setPendingItems(response.pendingItems ?? []);
-        setV2Items(v2Response.items);
-        setV2PendingItems(v2Response.pendingItems);
-        setV3Items(v3Response.items);
-        setState("ready");
-      })
-      .catch(() => {
-        if (active) setState("error");
-      });
+        lastHarvestPositions = result;
+        setPositions(result);
+        setFailed(false);
+      } catch {
+        if (active) setFailed(true);
+      } finally {
+        refreshing = false;
+      }
+    };
+
+    void refresh();
+    const timer = setInterval(() => void refresh(), HARVEST_REFRESH_MS);
+    window.addEventListener("focus", refresh);
     return () => {
       active = false;
+      clearInterval(timer);
+      window.removeEventListener("focus", refresh);
     };
   }, [client, retry]);
 
@@ -185,20 +200,17 @@ export function DaoHarvestDashboard({ mode }: Readonly<{ mode: DashboardMode }>)
         </InlineNotice>
       ) : null}
       {walletLoading || (showPositions && state === "loading") ? (
-        <div
-          className="harvest-dashboard__skeleton"
-          aria-label="Loading DAO compensation automations"
-        >
-          <span />
-          <span />
-        </div>
+        <LoadingShell layout="list" />
       ) : null}
       {showPositions && state === "error" ? (
         <InlineNotice title="Could not load harvest positions" tone="danger">
           <p>Please try again.</p>
           <Button
             icon={<RefreshCw size={16} />}
-            onClick={() => setRetry((value) => value + 1)}
+            onClick={() => {
+              setFailed(false);
+              setRetry((value) => value + 1);
+            }}
             tone="secondary"
           >
             Try again
