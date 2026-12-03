@@ -277,18 +277,25 @@ function LoadingRows() {
   );
 }
 
-export function AutomationDashboardSkeleton() {
+export function AutomationDashboardSkeleton({
+  embedded = false,
+}: Readonly<{ embedded?: boolean }> = {}) {
+  const Heading = embedded ? "h2" : "h1";
   return (
     <section
       aria-busy="true"
       aria-label="Loading automations"
+      id={embedded ? "payment-automations" : undefined}
       className="app-page automation-dashboard automation-dashboard--loading"
     >
       <header className="app-page-header">
         <div className="app-page-header__copy">
-          <span className="app-page-header__eyebrow">Automation workspace</span>
-          <h1>Automations</h1>
-          <p>Monitor scheduled and recurring payments from one clear workspace.</p>
+          <Heading>{embedded ? "Payment automations" : "Nervos DAO Harvest"}</Heading>
+          <p>
+            {embedded
+              ? "Monitor scheduled and recurring payments."
+              : "Loading the testnet workspace."}
+          </p>
         </div>
         <span aria-hidden="true" className="automation-loading__action" />
       </header>
@@ -373,6 +380,7 @@ function AutomationRows({
 }
 
 export interface AutomationDashboardViewProperties {
+  readonly embedded?: boolean;
   readonly checkpointAt?: string | undefined;
   readonly checkpointBlock?: string | undefined;
   readonly dataSourceLabel?: string | undefined;
@@ -406,6 +414,7 @@ export function AutomationDashboardView({
   checkpointAt,
   checkpointBlock,
   dataSourceLabel,
+  embedded = false,
   hasNextPage = false,
   hasPreviousPage = false,
   items,
@@ -431,16 +440,21 @@ export function AutomationDashboardView({
   titles = {},
   totalItems = items.length,
 }: AutomationDashboardViewProperties) {
-  if (loadState === "loading") return <AutomationDashboardSkeleton />;
+  if (loadState === "loading") return <AutomationDashboardSkeleton embedded={embedded} />;
+
+  const Heading = embedded ? "h2" : "h1";
 
   const page = dashboardPageRange(pageIndex, pageSize, items.length, totalItems);
   return (
-    <section className="app-page automation-dashboard" aria-labelledby="page-title">
+    <section
+      className="app-page automation-dashboard"
+      aria-labelledby="page-title"
+      id={embedded ? "payment-automations" : undefined}
+    >
       <header className="app-page-header">
         <div className="app-page-header__copy">
-          <span className="app-page-header__eyebrow">Automation workspace</span>
-          <h1 id="page-title">Automations</h1>
-          <p>Monitor scheduled and recurring payments from one clear workspace.</p>
+          <Heading id="page-title">{embedded ? "Payment automations" : "Automations"}</Heading>
+          <p>Monitor scheduled and recurring payments.</p>
         </div>
         <div className="app-page-header__actions">
           <Link className="ui-button ui-button--primary" href="/automations/new">
@@ -466,22 +480,24 @@ export function AutomationDashboardView({
 
       <section className="automation-surface" aria-label="Automation records">
         <div className="automation-toolbar">
-          <div aria-label="Automation ownership" className="automation-mode" role="group">
-            <button
-              aria-pressed={mode === "owner"}
-              onClick={() => onModeChange("owner")}
-              type="button"
-            >
-              My automations
-            </button>
-            <button
-              aria-pressed={mode === "public"}
-              onClick={() => onModeChange("public")}
-              type="button"
-            >
-              Public testnet
-            </button>
-          </div>
+          {embedded ? null : (
+            <div aria-label="Automation ownership" className="automation-mode" role="group">
+              <button
+                aria-pressed={mode === "owner"}
+                onClick={() => onModeChange("owner")}
+                type="button"
+              >
+                My automations
+              </button>
+              <button
+                aria-pressed={mode === "public"}
+                onClick={() => onModeChange("public")}
+                type="button"
+              >
+                Public testnet
+              </button>
+            </div>
+          )}
           <div className="automation-filters">
             <SelectField
               label="Lifecycle"

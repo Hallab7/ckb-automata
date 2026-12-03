@@ -150,7 +150,7 @@ const GUIDES: readonly Guide[] = [
 ] as const;
 
 export function HowItWorksTabs() {
-  const [activeId, setActiveId] = useState<GuideId>("scheduled");
+  const [activeId, setActiveId] = useState<GuideId>("harvest");
   const activeGuide = GUIDES.find((guide) => guide.id === activeId) ?? GUIDES[0]!;
 
   const moveTabFocus = (event: KeyboardEvent<HTMLButtonElement>, currentIndex: number) => {

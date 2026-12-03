@@ -1,4 +1,4 @@
-import { ArrowRight, CircleCheck, Flag, Landmark, Repeat2, type LucideIcon } from "lucide-react";
+import { Flag, Landmark, Repeat2, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 
 import { browserWebEnvironment } from "../environment.ts";
@@ -20,9 +20,9 @@ const CREATION_TEMPLATES = TEMPLATE_CATALOG.filter(
 
 export function TemplateGallery() {
   const setupEnabled = browserWebEnvironment().daoHarvestV3SetupEnabled;
-  const templates = setupEnabled
-    ? CREATION_TEMPLATES
-    : CREATION_TEMPLATES.filter((template) => template.id !== "dao-harvest");
+  const paymentTemplates = CREATION_TEMPLATES.filter((template) => template.id !== "dao-harvest");
+  const harvestTemplates = CREATION_TEMPLATES.filter((template) => template.id === "dao-harvest");
+  const templates = setupEnabled ? [...harvestTemplates, ...paymentTemplates] : paymentTemplates;
   return (
     <section className="app-page template-gallery" aria-labelledby="page-title">
       <header className="app-page-header">
@@ -37,7 +37,11 @@ export function TemplateGallery() {
           const TemplateIcon = TEMPLATE_ICONS[template.id];
           return (
             <article
-              className="template-card"
+              className={
+                template.id === "dao-harvest"
+                  ? "template-card template-card--harvest"
+                  : "template-card"
+              }
               data-capability={template.capability}
               key={template.id}
             >
@@ -47,10 +51,6 @@ export function TemplateGallery() {
                 </span>
                 <div>
                   <h2>{template.name}</h2>
-                  <span className="ui-status ui-status--success">
-                    <CircleCheck aria-hidden="true" size={14} strokeWidth={2.25} />
-                    <span>Available</span>
-                  </span>
                 </div>
               </header>
               <p className="template-card__description">{template.description}</p>
@@ -61,9 +61,6 @@ export function TemplateGallery() {
                   href={template.action.href}
                 >
                   <span className="ui-button__label">{template.action.label}</span>
-                  <span className="ui-button__icon">
-                    <ArrowRight aria-hidden="true" size={17} />
-                  </span>
                 </Link>
               </footer>
             </article>

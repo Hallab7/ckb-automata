@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, Clock3, Landmark, RefreshCw } from "lucide-react";
+import { Clock3, Landmark, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
@@ -22,6 +22,69 @@ import { publicOnlyDaoAutomations, visibleDaoAutomations } from "./dashboard-vis
 import { daoHarvestPresentation, formatHarvestPrincipal } from "./presentation.ts";
 import { daoHarvestV2Presentation, harvestV2Amount } from "./v2-presentation.ts";
 
+const V3_STATUS = {
+  deposited: {
+    label: "Waiting",
+    detail: "Waiting for the next DAO withdrawal window",
+    tone: "info",
+  },
+  withdrawing: {
+    label: "Withdrawing",
+    detail: "Compensation can be claimed after DAO maturity",
+    tone: "info",
+  },
+  owner_withdrawing: {
+    label: "Owner exit",
+    detail: "View the maturity and owner withdrawal details",
+    tone: "warning",
+  },
+  completed: { label: "Completed", detail: "All approved harvests are complete", tone: "success" },
+  recovered: { label: "Recovered", detail: "The owner recovered this position", tone: "neutral" },
+  closed: { label: "Closed", detail: "This harvest position is closed", tone: "neutral" },
+} as const satisfies Record<
+  ApiDaoHarvestV3["state"],
+  { label: string; detail: string; tone: string }
+>;
+
+function HarvestPositionLink({
+  amount,
+  detail,
+  href,
+  progress,
+  status,
+  title,
+}: Readonly<{
+  amount: string;
+  detail: string;
+  href: string;
+  progress: string;
+  status: { label: string; tone: string };
+  title: string;
+}>) {
+  return (
+    <Link className="harvest-position" href={href}>
+      <span aria-hidden="true" className="harvest-position__icon">
+        <Landmark size={18} />
+      </span>
+      <div className="harvest-position__copy">
+        <strong>{title}</strong>
+        <span>{detail}</span>
+      </div>
+      <dl className="harvest-position__facts">
+        <div>
+          <dt>Original deposit</dt>
+          <dd>{amount}</dd>
+        </div>
+        <div>
+          <dt>Harvests completed</dt>
+          <dd>{progress}</dd>
+        </div>
+      </dl>
+      <span className={`ui-status ui-status--${status.tone}`}>{status.label}</span>
+    </Link>
+  );
+}
+
 export function DaoHarvestDashboard({ mode }: Readonly<{ mode: DashboardMode }>) {
   const session = useWalletSession();
   const client = useMemo(() => {
@@ -29,13 +92,6 @@ export function DaoHarvestDashboard({ mode }: Readonly<{ mode: DashboardMode }>)
       return createApiClient({ baseUrl: browserWebEnvironment().apiUrl });
     } catch {
       return undefined;
-    }
-  }, []);
-  const setupEnabled = useMemo(() => {
-    try {
-      return browserWebEnvironment().daoHarvestV2SetupEnabled;
-    } catch {
-      return false;
     }
   }, []);
   const [items, setItems] = useState<readonly ApiDaoHarvest[]>([]);
@@ -47,7 +103,7 @@ export function DaoHarvestDashboard({ mode }: Readonly<{ mode: DashboardMode }>)
   const [retry, setRetry] = useState(0);
   const [titles, setTitles] = useState<Readonly<Record<string, string>>>({});
 
-  useEffect(() => setTitles(readAutomationTitles(window.localStorage)), [items]);
+  useEffect(() => setTitles(readAutomationTitles(window.localStorage)), [items, v2Items, v3Items]);
   useEffect(() => {
     if (client === undefined) {
       setState("error");
@@ -78,31 +134,57 @@ export function DaoHarvestDashboard({ mode }: Readonly<{ mode: DashboardMode }>)
   }, [client, retry]);
 
   const ownerLockHash = session.status === "ready" ? session.ownerLockHash : undefined;
+  const walletRequired = mode === "owner" && session.status !== "ready";
+  const walletLoading =
+    mode === "owner" && session.status === "ready" && session.detailsStatus === "loading";
+  const walletUnavailable =
+    mode === "owner" && session.status === "ready" && !walletLoading && ownerLockHash === undefined;
+  const showPositions = !walletRequired && !walletLoading && !walletUnavailable;
   const visibleItems = visibleDaoAutomations(items, mode, ownerLockHash);
   const visiblePending = visibleDaoAutomations(pendingItems, mode, ownerLockHash);
   const visibleV2Items = visibleDaoAutomations(v2Items, mode, ownerLockHash);
   const visibleV3Items = visibleDaoAutomations(v3Items, mode, ownerLockHash);
   const visibleV2PendingItems = publicOnlyDaoAutomations(v2PendingItems, mode);
+  const positionCount = visibleItems.length + visibleV2Items.length + visibleV3Items.length;
+  const pendingCount = visiblePending.length + visibleV2PendingItems.length;
+  const hasRecords = positionCount + pendingCount > 0;
 
   return (
     <section className="harvest-dashboard" aria-labelledby="harvest-dashboard-title">
       <header className="harvest-dashboard__header">
         <div>
           <span className="harvest-dashboard__icon">
-            <Landmark size={18} />
+            <Landmark aria-hidden="true" size={20} />
           </span>
           <div>
-            <h2 id="harvest-dashboard-title">DAO harvest</h2>
-            <p>Original amounts stay protected while earned compensation is collected.</p>
+            <h2 id="harvest-dashboard-title">
+              {mode === "owner" ? "My harvest positions" : "Public harvest positions"}
+            </h2>
+            <p>View withdrawal stages, original deposits, and harvest progress.</p>
           </div>
         </div>
-        {setupEnabled ? (
-          <Link className="ui-button ui-button--secondary" href="/automations/new/dao-harvest-v2">
-            New harvest
-          </Link>
+        {showPositions && state === "ready" ? (
+          <span className="harvest-dashboard__count">
+            {positionCount} {positionCount === 1 ? "position" : "positions"} shown
+            {pendingCount > 0 ? `, ${pendingCount} pending` : ""}
+          </span>
         ) : null}
       </header>
-      {state === "loading" ? (
+      {walletRequired ? (
+        <InlineNotice title="Connect your wallet to see your harvests" tone="info">
+          <Button onClick={session.open} tone="secondary">
+            Connect wallet
+          </Button>
+        </InlineNotice>
+      ) : null}
+      {walletUnavailable ? (
+        <InlineNotice title="Wallet details unavailable" tone="warning">
+          <Button onClick={session.refreshDetails} tone="secondary">
+            Refresh wallet details
+          </Button>
+        </InlineNotice>
+      ) : null}
+      {walletLoading || (showPositions && state === "loading") ? (
         <div
           className="harvest-dashboard__skeleton"
           aria-label="Loading DAO compensation automations"
@@ -111,8 +193,8 @@ export function DaoHarvestDashboard({ mode }: Readonly<{ mode: DashboardMode }>)
           <span />
         </div>
       ) : null}
-      {state === "error" ? (
-        <InlineNotice title="Something went wrong" tone="danger">
+      {showPositions && state === "error" ? (
+        <InlineNotice title="Could not load harvest positions" tone="danger">
           <p>Please try again.</p>
           <Button
             icon={<RefreshCw size={16} />}
@@ -123,47 +205,29 @@ export function DaoHarvestDashboard({ mode }: Readonly<{ mode: DashboardMode }>)
           </Button>
         </InlineNotice>
       ) : null}
-      {state === "ready" &&
-      visibleItems.length === 0 &&
-      visiblePending.length === 0 &&
-      visibleV2Items.length === 0 &&
-      visibleV3Items.length === 0 &&
-      visibleV2PendingItems.length === 0 ? (
+      {showPositions && state === "ready" && !hasRecords ? (
         <div className="harvest-dashboard__empty">
-          <p>No DAO compensation automations yet.</p>
+          <p>
+            {mode === "owner"
+              ? "No harvest positions for this wallet yet."
+              : "No public testnet harvests found."}
+          </p>
         </div>
       ) : null}
-      {state === "ready" &&
-      (visibleItems.length > 0 ||
-        visiblePending.length > 0 ||
-        visibleV2Items.length > 0 ||
-        visibleV3Items.length > 0 ||
-        visibleV2PendingItems.length > 0) ? (
+      {showPositions && state === "ready" && hasRecords ? (
         <div className="harvest-dashboard__rows">
           {visibleV3Items.map((item) => {
-            const completed = ["completed", "recovered", "closed"].includes(item.state);
-            const processing = ["withdrawing", "owner_withdrawing"].includes(item.state);
+            const status = V3_STATUS[item.state];
             return (
-              <Link
-                className="harvest-row"
+              <HarvestPositionLink
+                amount={harvestV2Amount(item.principalCapacity)}
+                detail={status.detail}
                 href={`/automations/dao-harvest-v3/${encodeURIComponent(item.jobId)}`}
                 key={item.jobId}
-              >
-                <div>
-                  <strong>{titles[item.jobId] ?? "Harvest compensation"}</strong>
-                  <span>Canonical V3 DAO position</span>
-                </div>
-                <div>
-                  <span className={`ui-status ui-status--${completed ? "neutral" : "info"}`}>
-                    {completed ? "Completed" : processing ? "Processing" : "Waiting"}
-                  </span>
-                  <strong>{harvestV2Amount(item.principalCapacity)}</strong>
-                  <small>
-                    {item.progress.cycle} of {item.progress.totalCycles} harvests
-                  </small>
-                </div>
-                <ArrowUpRight aria-hidden="true" size={17} />
-              </Link>
+                progress={`${item.progress.cycle} of ${item.progress.totalCycles}`}
+                status={status}
+                title={titles[item.jobId] ?? "Harvest compensation"}
+              />
             );
           })}
           {visibleV2PendingItems.map((item) => (
@@ -188,28 +252,23 @@ export function DaoHarvestDashboard({ mode }: Readonly<{ mode: DashboardMode }>)
           {visibleV2Items.map((item) => {
             const presentation = daoHarvestV2Presentation(item);
             return (
-              <Link
-                className="harvest-row"
+              <HarvestPositionLink
+                amount={harvestV2Amount(item.protectedAmount)}
+                detail={presentation.action}
                 href={`/automations/dao-harvest-v2/${encodeURIComponent(item.jobId)}`}
                 key={item.jobId}
-              >
-                <div>
-                  <strong>{titles[item.jobId] ?? "Harvest compensation"}</strong>
-                  <span>{presentation.action}</span>
-                </div>
-                <div>
-                  <span
-                    className={`ui-status ui-status--${presentation.status === "recovery" ? "danger" : presentation.status === "completed" ? "neutral" : "info"}`}
-                  >
-                    {presentation.statusLabel}
-                  </span>
-                  <strong>{harvestV2Amount(item.protectedAmount)}</strong>
-                  <small>
-                    {presentation.completedCycles} of {presentation.totalCycles} harvests
-                  </small>
-                </div>
-                <ArrowUpRight aria-hidden="true" size={17} />
-              </Link>
+                progress={`${presentation.completedCycles} of ${presentation.totalCycles}`}
+                status={{
+                  label: presentation.statusLabel,
+                  tone:
+                    presentation.status === "recovery"
+                      ? "danger"
+                      : presentation.status === "completed"
+                        ? "neutral"
+                        : "info",
+                }}
+                title={titles[item.jobId] ?? "Harvest compensation"}
+              />
             );
           })}
           {visiblePending.map((item) => {
@@ -244,28 +303,23 @@ export function DaoHarvestDashboard({ mode }: Readonly<{ mode: DashboardMode }>)
           {visibleItems.map((item) => {
             const presentation = daoHarvestPresentation(item);
             return (
-              <Link
-                className="harvest-row"
+              <HarvestPositionLink
+                amount={formatHarvestPrincipal(item.principal)}
+                detail={presentation.action}
                 href={`/automations/dao-harvest/${encodeURIComponent(item.jobId)}`}
                 key={item.jobId}
-              >
-                <div>
-                  <strong>{titles[item.jobId] ?? "Harvest compensation"}</strong>
-                  <span>{presentation.action}</span>
-                </div>
-                <div>
-                  <span
-                    className={`ui-status ui-status--${presentation.status === "recovery" ? "danger" : presentation.status === "completed" ? "neutral" : "info"}`}
-                  >
-                    {presentation.statusLabel}
-                  </span>
-                  <strong>{formatHarvestPrincipal(item.principal)}</strong>
-                  <small>
-                    {presentation.completedCycles} of {presentation.totalCycles} harvests
-                  </small>
-                </div>
-                <ArrowUpRight aria-hidden="true" size={17} />
-              </Link>
+                progress={`${presentation.completedCycles} of ${presentation.totalCycles}`}
+                status={{
+                  label: presentation.statusLabel,
+                  tone:
+                    presentation.status === "recovery"
+                      ? "danger"
+                      : presentation.status === "completed"
+                        ? "neutral"
+                        : "info",
+                }}
+                title={titles[item.jobId] ?? "Harvest compensation"}
+              />
             );
           })}
         </div>

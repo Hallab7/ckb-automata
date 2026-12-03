@@ -1,9 +1,10 @@
 .how-it-works-page {
-  gap: var(--ui-space-10);
+  --guide-card-padding: clamp(1rem, 3vw, 1.75rem);
+  gap: var(--ui-space-8);
 }
 
 .how-it-works-guide {
-  max-width: 52rem;
+  min-width: 0;
 }
 
 .how-it-works-tabs {
@@ -44,15 +45,19 @@
 }
 
 .how-it-works-panel {
-  padding-top: var(--ui-space-7);
+  padding-top: var(--ui-space-6);
 }
 
 .how-it-works-panel__header {
-  align-items: flex-start;
+  align-items: center;
+  background: var(--workspace-wash, var(--ui-color-surface-subtle));
+  border: 1px solid var(--ui-color-border);
+  border-radius: var(--ui-radius-lg);
   display: grid;
   gap: var(--ui-space-4);
   grid-template-columns: 2.75rem minmax(0, 1fr);
   margin-bottom: var(--ui-space-8);
+  padding: var(--guide-card-padding);
 }
 
 .how-it-works-panel__header h2,
@@ -63,6 +68,7 @@
 
 .how-it-works-panel__header h2 {
   font-size: 1.25rem;
+  font-weight: 800;
   line-height: 1.35;
 }
 
@@ -185,15 +191,18 @@
 }
 
 .how-it-works-details {
-  border-top: 1px solid var(--ui-color-border);
+  background: var(--workspace-wash, var(--ui-color-surface-subtle));
+  border: 1px solid var(--ui-color-border);
+  border-radius: var(--ui-radius-lg);
   display: grid;
   gap: var(--ui-space-8);
   grid-template-columns: minmax(13rem, 0.7fr) minmax(0, 1.3fr);
-  padding-top: var(--ui-space-8);
+  padding: var(--guide-card-padding);
 }
 
 .how-it-works-details__heading h2 {
   font-size: 1.25rem;
+  font-weight: 800;
   line-height: 1.35;
   margin-top: var(--ui-space-2);
   max-width: 20rem;
@@ -228,21 +237,18 @@
 
 .how-it-works-details h3 {
   font-size: 0.9375rem;
+  font-weight: 750;
   line-height: 1.4;
 }
 
 .how-it-works-details p {
   color: var(--ui-color-text-muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   line-height: 1.6;
   margin-top: var(--ui-space-2);
 }
 
 @media (max-width: 42rem) {
-  .how-it-works-page {
-    gap: var(--ui-space-8);
-  }
-
   .how-it-works-tabs {
     gap: var(--ui-space-2);
     grid-template-columns: 1fr;
@@ -260,10 +266,6 @@
     background: var(--ui-color-surface-subtle);
     border-bottom-color: transparent;
     border-left-color: var(--ui-color-accent);
-  }
-
-  .how-it-works-panel {
-    padding-top: var(--ui-space-6);
   }
 
   .how-it-works-panel__header {

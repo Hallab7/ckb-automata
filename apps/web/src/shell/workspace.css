@@ -1,0 +1,385 @@
+.app-shell {
+  --workspace-rail: #101f19;
+  --workspace-lime: #c5f082;
+  --workspace-wash: #edf4e8;
+  --workspace-border: #d6e1d7;
+  --workspace-radius: 1.1rem;
+  --ui-color-canvas: #f1f5ef;
+  --ui-color-border: #d8e2d8;
+  --ui-color-text-muted: #53665c;
+  --ui-radius-lg: 0.8rem;
+  background: var(--ui-color-canvas);
+}
+
+.app-shell :is(.app-sidebar, .app-mobile-header) {
+  background: var(--workspace-rail);
+}
+
+.app-sidebar {
+  gap: 1.35rem;
+  border-right: 1px solid #31473a;
+}
+
+.app-sidebar .app-brand__mark,
+.app-mobile-header .app-brand__mark {
+  padding: 0.29rem;
+  border-radius: 0.65rem;
+  background: var(--workspace-lime);
+}
+
+.app-shell .app-brand__cell {
+  fill: #14251c;
+}
+
+.app-shell .app-brand__transition {
+  fill: #26724e;
+}
+
+.app-shell .app-brand__node {
+  fill: #f4faf4;
+}
+
+.app-brand__copy small {
+  color: #b3c8ba;
+  font-size: 0.6875rem;
+}
+
+.app-sidebar > .app-network-badge {
+  width: fit-content;
+  margin-inline: 0.2rem;
+  padding-inline: 0.65rem;
+  border-radius: 1rem;
+}
+
+.ui-drawer:has(.app-mobile-nav) {
+  max-height: 100dvh;
+  background: #101f19;
+  color: #f4faf4;
+}
+
+.ui-drawer:has(.app-mobile-nav) .ui-overlay-panel__header {
+  border-color: #354b3d;
+}
+
+.ui-drawer:has(.app-mobile-nav) .ui-overlay-panel__description {
+  color: #b0c5b7;
+}
+
+.ui-drawer:has(.app-mobile-nav) .ui-overlay-panel__header .ui-icon-button {
+  color: #f4faf4;
+}
+
+.app-sidebar .app-nav,
+.app-mobile-nav .app-nav {
+  gap: 1.15rem;
+  padding-top: 0;
+}
+
+.app-sidebar .app-nav__group {
+  gap: 0.2rem;
+}
+
+.app-shell .app-nav__label,
+.app-mobile-nav .app-nav__label {
+  color: #b0c5b7;
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+}
+
+.app-shell .app-nav__link,
+.app-mobile-nav .app-nav__link {
+  min-height: 2.75rem;
+  border-radius: 0.65rem;
+  color: #c7d9cd;
+}
+
+.app-shell .app-nav__link[aria-current="page"],
+.app-mobile-nav .app-nav__link[aria-current="page"] {
+  background: #273d2d;
+  box-shadow: inset 3px 0 #c5f082;
+  color: #f3faed;
+}
+
+.app-sidebar .app-wallet-control {
+  padding: 0.95rem 0.75rem;
+  border: 1px solid #354b3d;
+  border-radius: 0.8rem;
+  background: #172a20;
+}
+
+.app-desktop-header {
+  min-height: 4.35rem;
+  border-color: var(--workspace-border);
+  background: #fbfdf9;
+}
+
+.app-breadcrumb {
+  font-size: 0.875rem;
+}
+
+.app-breadcrumb a {
+  color: #365e48;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.app-breadcrumb a:hover {
+  text-decoration: underline;
+}
+
+.app-header-wallet {
+  min-height: 2.75rem;
+  border-radius: 0.7rem;
+}
+
+.app-header-wallet__copy strong {
+  font-size: 0.8125rem;
+}
+
+.app-header-wallet__copy small {
+  font-size: 0.75rem;
+}
+
+.app-shell .app-main {
+  background: radial-gradient(ellipse at top right, #e5efe3 0%, transparent 31rem);
+}
+
+.app-shell :is(.app-page:not(.automation-dashboard) > .app-page-header, .job-detail__header) {
+  min-width: 0;
+  padding: clamp(1.05rem, 3vw, 2.15rem);
+  border: 1px solid var(--workspace-border);
+  border-radius: var(--workspace-radius);
+  background:
+    radial-gradient(ellipse at 94% 4%, #d2e7ca 0%, transparent 58%),
+    linear-gradient(125deg, #fafdf8, var(--workspace-wash));
+}
+
+.app-shell :is(.app-page-header h1, .job-detail__title-row h1) {
+  font-size: clamp(1.75rem, 3.5vw, 2.75rem);
+  font-weight: 800;
+  letter-spacing: -0.055em;
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+}
+
+.app-shell .app-page-header p {
+  max-width: 61ch;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+.app-shell .app-page-header__detail {
+  color: #365e48;
+}
+
+.app-shell :is(.ui-button, .ui-input, .ui-select, .ui-textarea) {
+  border-radius: 0.65rem;
+}
+
+.app-shell :is(.ui-input, .ui-select, .ui-textarea) {
+  min-width: 0;
+}
+
+.app-shell :is(.ui-button--primary, .ui-button--secondary) {
+  font-weight: 750;
+}
+
+.app-shell
+  :is(
+    .automation-surface,
+    .automation-next,
+    .automation-funds,
+    .template-card,
+    .setup-step,
+    .activity-group,
+    .settings-section,
+    .settings-summary,
+    .settings-session,
+    .job-detail__summary,
+    .job-detail__section,
+    .owner-actions,
+    .harvest-detail__summary,
+    .limitations-list,
+    .limitations-analytics,
+    .how-it-works-panel__header,
+    .how-it-works-details,
+    .nervdao-calculator,
+    .nervdao-concept,
+    .demo-scenario,
+    .demo-guide,
+    .demo-timeline
+  ) {
+  min-width: 0;
+  border-radius: var(--workspace-radius);
+  box-shadow: var(--ui-shadow-sm);
+}
+
+.app-shell :is(.job-detail__summary, .harvest-detail__summary, .settings-summary) {
+  background: linear-gradient(115deg, #f7fcf6, #edf5ea);
+}
+
+.app-shell :is(.activity-toolbar, .how-it-works-tabs, .demo-scenario-switcher, .setup-progress) {
+  min-width: 0;
+  border-radius: 0.85rem;
+}
+
+.app-shell .activity-group > header {
+  border-radius: var(--workspace-radius) var(--workspace-radius) 0 0;
+  background: #eef5eb;
+}
+
+.app-shell .activity-event:target {
+  background: #eaf5e5;
+}
+
+.app-shell .template-card__icon {
+  width: 3.05rem;
+  height: 3.05rem;
+  border-radius: 0.75rem;
+  background: #e7f3e1;
+  color: #245d41;
+}
+
+.app-shell .template-card h2 {
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+.app-shell .template-card--harvest {
+  background: linear-gradient(115deg, #e2efd9, #f9fcf7 78%);
+}
+
+.app-shell .setup-step {
+  padding: clamp(1rem, 3vw, 2rem);
+}
+
+.app-shell .setup-step h2 {
+  font-size: clamp(1.2rem, 2vw, 1.5rem);
+  letter-spacing: -0.025em;
+}
+
+.app-shell .setup-progress button[aria-current="step"] {
+  background: #eaf4e5;
+  color: #195638;
+}
+
+.app-shell .setup-progress__marker {
+  background: #f4f8f1;
+}
+
+.app-shell .setup-actions {
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--workspace-border);
+}
+
+.app-shell .harvest-detail__section {
+  padding: clamp(1rem, 2.5vw, 1.5rem);
+  border: 1px solid var(--workspace-border);
+  border-radius: var(--workspace-radius);
+  background: var(--ui-color-surface);
+}
+
+.app-shell .harvest-detail__summary > div:first-child > div {
+  display: grid;
+  min-width: 0;
+  gap: 0.2rem;
+}
+
+.app-shell .harvest-detail__summary a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: #245d41;
+  text-underline-offset: 0.18em;
+}
+
+.app-shell .harvest-detail__summary a:hover {
+  text-decoration: underline;
+}
+
+.app-shell .harvest-detail__section h2 {
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+
+.harvest-detail__notices {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0;
+  padding-inline-start: 1.2rem;
+  list-style: disc;
+}
+
+.app-shell .harvest-timeline li[data-current="true"] {
+  padding: 0.7rem;
+  border-radius: 0.65rem;
+  background: #ebf5e8;
+}
+
+.app-shell .settings-danger {
+  border-color: #e6bbb4;
+  background: #fff9f8;
+}
+
+.app-shell .limitations-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.app-shell .limitations-list > section,
+.app-shell .limitations-analytics {
+  border: 1px solid var(--workspace-border);
+  border-radius: var(--workspace-radius);
+  background: var(--ui-color-surface);
+}
+
+.app-shell .limitations-list > section svg {
+  color: #266448;
+}
+
+.app-shell .limitations-analytics {
+  padding: clamp(1rem, 3vw, 1.5rem);
+}
+
+.app-shell .app-deployment-gate {
+  align-content: center;
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid var(--workspace-border);
+  border-radius: var(--workspace-radius);
+  background: #fbfdf9;
+}
+
+@media (max-width: 64rem) {
+  .app-shell .setup-progress {
+    padding: 0.25rem;
+  }
+
+  .app-shell .setup-progress ol {
+    min-width: 0;
+    grid-template-columns: repeat(var(--setup-step-count), minmax(0, 1fr));
+  }
+
+  .app-shell .setup-progress button {
+    justify-content: center;
+    min-height: 2.75rem;
+    padding: 0.2rem;
+  }
+
+  .app-shell .setup-progress__label {
+    display: none;
+  }
+}
+
+@media (max-width: 40rem) {
+  .app-shell .limitations-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .app-shell .app-mobile-header {
+    scroll-margin-top: 1rem;
+  }
+}

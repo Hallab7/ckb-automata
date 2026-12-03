@@ -473,7 +473,7 @@ export function DaoHarvestV3Detail({ jobId }: Readonly<{ jobId: string }>) {
       <section aria-label="Harvest summary" className="harvest-detail__summary">
         <div>
           <span className="harvest-dashboard__icon">
-            <Landmark size={18} />
+            <Landmark aria-hidden="true" size={18} />
           </span>
           <div>
             <small>Original amount</small>
@@ -494,14 +494,14 @@ export function DaoHarvestV3Detail({ jobId }: Readonly<{ jobId: string }>) {
               rel="noreferrer"
               target="_blank"
             >
-              View transaction <ExternalLink size={14} />
+              View transaction <ExternalLink aria-hidden="true" size={14} />
             </a>
           </strong>
         </div>
       </section>
       <section className="harvest-detail__section">
         <h2>Timing and control</h2>
-        <ul>
+        <ul className="harvest-detail__notices">
           {NERVDAO_HARVEST_TIMING_NOTICES.map((notice) => (
             <li key={notice}>{notice}</li>
           ))}

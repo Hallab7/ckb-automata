@@ -89,3 +89,9 @@
     width: 100%;
   }
 }
+
+.template-card--harvest {
+  grid-column: 1 / -1;
+  border-color: #a2bc9f;
+  background: linear-gradient(105deg, #e9f4e5, var(--ui-color-surface));
+}

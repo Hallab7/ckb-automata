@@ -264,7 +264,7 @@ export function SetupStepper({
                 : "Harvest compensation"}
           </h1>
           <p>
-            Step {currentIndex + 1} of {steps.length}
+            Step {currentIndex + 1} of {steps.length} &middot; {steps[currentIndex]?.label}
           </p>
         </div>
       </header>
@@ -283,6 +283,7 @@ export function SetupStepper({
               >
                 <button
                   aria-current={active ? "step" : undefined}
+                  aria-label={step.label}
                   disabled={!available}
                   onClick={() =>
                     step.id === "template" ? leaveSetup("/automations/new") : goTo(step.id)
@@ -296,7 +297,7 @@ export function SetupStepper({
                       <Circle aria-hidden="true" size={12} />
                     )}
                   </span>
-                  <span>{step.label}</span>
+                  <span className="setup-progress__label">{step.label}</span>
                 </button>
               </li>
             );

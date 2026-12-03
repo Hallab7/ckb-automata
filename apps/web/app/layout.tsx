@@ -12,10 +12,10 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "CKAutomata",
+    default: "CKAutomata | Nervos DAO Harvest",
     template: "%s | CKAutomata",
   },
-  description: "Non-custodial automation for CKB testnet.",
+  description: "Automate Nervos DAO compensation harvesting on CKB Testnet with CKAutomata.",
   applicationName: "CKAutomata",
   icons: { icon: "/automata-mark.svg" },
 };

@@ -34,6 +34,68 @@ async function expectNoHorizontalOverflow(page: Page) {
     .toBe(true);
 }
 
+test("the public homepage introduces DAO Harvest and keeps both payment setup links", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/$/);
+  await expect(
+    page.getByRole("heading", { name: "Automate your Nervos DAO harvests." }),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Dashboard", exact: true })).toHaveAttribute(
+    "href",
+    "/automations",
+  );
+  await expect(page.getByRole("link", { name: "Scheduled payment", exact: true })).toHaveAttribute(
+    "href",
+    "/automations/new/deadline",
+  );
+  await expect(page.getByRole("link", { name: "Recurring payments", exact: true })).toHaveAttribute(
+    "href",
+    "/automations/new/recurring",
+  );
+  await expectNoHorizontalOverflow(page);
+  await expectNoSeriousAccessibilityViolations(page);
+
+  await expect(page.getByRole("heading", { name: "How a harvest works" })).toBeVisible();
+  await page.getByRole("link", { name: "How it works", exact: true }).click();
+  await expect(page).toHaveURL(/\/how-it-works$/);
+  await expect(page.getByRole("tab", { name: "DAO harvest" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await page.getByRole("tab", { name: "Scheduled payment" }).click();
+  await expect(page.getByRole("tabpanel")).toContainText("Choose when it should happen");
+  await page.getByRole("tab", { name: "Recurring distribution" }).click();
+  await expect(page.getByRole("tabpanel")).toContainText("Choose the repeat schedule");
+});
+
+test("workspace navigation keeps the Tools section hidden", async ({ page }) => {
+  await page.goto("/how-it-works");
+  await expect(page.getByRole("tab", { name: "DAO harvest" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+
+  await expect(page.getByRole("link", { name: "CKAutomata dashboard" })).toHaveAttribute(
+    "href",
+    "/automations",
+  );
+
+  const mobileMenu = page.getByRole("button", { name: "Open navigation" });
+  if (await mobileMenu.isVisible()) {
+    await mobileMenu.click();
+    await expect(page.getByRole("dialog", { name: "Navigation" })).toBeVisible();
+  }
+
+  const navigation = page.getByRole("navigation", { name: "Primary", exact: true });
+  await expect(navigation.getByRole("link", { name: "DAO Harvest" })).toBeVisible();
+  for (const name of ["Demo", "NervDAO research", "Settings", "Privacy & limitations"]) {
+    await expect(navigation.getByRole("link", { name, exact: true })).toHaveCount(0);
+  }
+  await expectNoSeriousAccessibilityViolations(page);
+});
+
 test("primary flows and representative states have no serious automated violations", async ({
   page,
 }) => {

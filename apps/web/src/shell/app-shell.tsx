@@ -4,7 +4,6 @@ import {
   Activity,
   Beaker,
   BookOpenText,
-  BriefcaseBusiness,
   ChevronDown,
   ChevronRight,
   CirclePlus,
@@ -35,7 +34,7 @@ interface NavigationItem {
 }
 
 const primaryNavigation: readonly NavigationItem[] = [
-  { href: "/automations", icon: BriefcaseBusiness, label: "Automations" },
+  { href: "/automations", icon: Landmark, label: "DAO Harvest" },
   { href: "/automations/new", icon: CirclePlus, label: "New automation" },
   { href: "/activity", icon: Activity, label: "Activity" },
   { href: "/how-it-works", icon: BookOpenText, label: "How it works" },
@@ -92,7 +91,7 @@ function NavigationLinks({ closeOnSelect = false }: Readonly<{ closeOnSelect?: b
 
 function ProductMark() {
   return (
-    <Link aria-label="CKAutomata home" className="app-brand" href="/automations">
+    <Link aria-label="CKAutomata dashboard" className="app-brand" href="/automations">
       <svg aria-hidden="true" className="app-brand__mark" viewBox="0 0 128 128">
         <path
           className="app-brand__cell"
@@ -105,7 +104,7 @@ function ProductMark() {
         <strong>
           <span>CK</span>Automata
         </strong>
-        <small>Non-custodial automation</small>
+        <small>Nervos DAO Harvest</small>
       </span>
     </Link>
   );
@@ -120,7 +119,7 @@ function breadcrumbLabel(pathname: string): string {
   if (pathname.startsWith("/research/nervdao")) return "NervDAO research";
   if (pathname.startsWith("/settings")) return "Settings";
   if (pathname.startsWith("/limitations")) return "Privacy & limitations";
-  return "Automations";
+  return "DAO Harvest";
 }
 
 function HeaderWallet() {
@@ -156,7 +155,7 @@ function DesktopHeader() {
   return (
     <header className="app-desktop-header">
       <nav aria-label="Breadcrumb" className="app-breadcrumb">
-        <span>Workspace</span>
+        <Link href="/automations">Workspace</Link>
         <ChevronRight aria-hidden="true" size={15} />
         <strong>{breadcrumbLabel(pathname)}</strong>
       </nav>

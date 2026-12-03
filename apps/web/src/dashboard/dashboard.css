@@ -367,12 +367,12 @@
 }
 
 .automation-filters .ui-field__label {
-  font-size: 0.6875rem;
+  font-size: 0.875rem;
 }
 
 .automation-filters .ui-select {
-  font-size: 0.75rem;
-  min-height: 2.25rem;
+  font-size: 0.875rem;
+  min-height: 2.75rem;
   padding-block: var(--ui-space-1);
 }
 
@@ -821,10 +821,7 @@
 
   .automation-filters {
     gap: var(--ui-space-2);
-  }
-
-  .automation-filters .ui-field__label {
-    display: none;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .automation-surface__heading,

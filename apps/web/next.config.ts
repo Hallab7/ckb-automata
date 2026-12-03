@@ -35,14 +35,6 @@ const config = Object.freeze({
   headers: () => Promise.resolve([{ source: "/:path*", headers: securityHeaders }]),
   poweredByHeader: false,
   reactStrictMode: true,
-  redirects: () =>
-    Promise.resolve([
-      {
-        source: "/",
-        destination: "/automations",
-        permanent: false,
-      },
-    ]),
 } satisfies NextConfig);
 
 export default config;

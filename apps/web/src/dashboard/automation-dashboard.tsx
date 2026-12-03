@@ -1,5 +1,7 @@
 "use client";
 
+import { Activity, BookOpenText, Landmark, Plus } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import {
@@ -95,6 +97,16 @@ export function AutomationDashboard() {
     } catch {
       return { api: undefined } as const;
     }
+  }, []);
+  const harvestSetupHref = useMemo(() => {
+    try {
+      const environment = browserWebEnvironment();
+      if (environment.daoHarvestV3SetupEnabled) return "/automations/new/dao-harvest-v3";
+      if (environment.daoHarvestV2SetupEnabled) return "/automations/new/dao-harvest-v2";
+    } catch {
+      // An unconfigured deployment cannot offer setup.
+    }
+    return undefined;
   }, []);
   const [mode, setMode] = useState<DashboardMode>("public");
   const [stateFilter, setStateFilter] = useState("");
@@ -300,8 +312,64 @@ export function AutomationDashboard() {
   }, [loadingPage, pageIndex]);
 
   return (
-    <>
+    <div className="harvest-workspace">
+      <header className="harvest-workspace__hero">
+        <div>
+          <span className="harvest-workspace__network">CKB Testnet</span>
+          <h1>Nervos DAO Harvest</h1>
+          <p>
+            Track your original CKB deposit and see when your next compensation harvest can run.
+          </p>
+          <Link className="harvest-workspace__action" href={harvestSetupHref ?? "/how-it-works"}>
+            {harvestSetupHref ? (
+              <Plus aria-hidden="true" size={18} />
+            ) : (
+              <BookOpenText aria-hidden="true" size={18} />
+            )}
+            {harvestSetupHref ? "Set up harvest" : "Read the harvest guide"}
+          </Link>
+        </div>
+        <div aria-hidden="true" className="harvest-workspace__art">
+          <span className="harvest-workspace__mark">
+            <Landmark size={46} strokeWidth={1.35} />
+          </span>
+        </div>
+      </header>
+      <div className="harvest-workspace__toolbar">
+        <div aria-label="Automation ownership" className="automation-mode" role="group">
+          <button aria-pressed={mode === "owner"} onClick={() => setMode("owner")} type="button">
+            My automations
+          </button>
+          <button aria-pressed={mode === "public"} onClick={() => setMode("public")} type="button">
+            Public testnet
+          </button>
+        </div>
+        <Link className="harvest-workspace__payments-link" href="#payment-automations">
+          Scheduled &amp; recurring payments
+        </Link>
+      </div>
+      <div className="harvest-workspace__content">
+        <DaoHarvestDashboard mode={mode} />
+        <aside aria-label="Dashboard resources" className="harvest-resources">
+          <h2>Explore your workspace</h2>
+          <Link href="/activity">
+            <Activity aria-hidden="true" size={20} />
+            <span>
+              <strong>Recent activity</strong>
+              <small>Follow transactions and execution attempts.</small>
+            </span>
+          </Link>
+          <Link href="/how-it-works">
+            <BookOpenText aria-hidden="true" size={20} />
+            <span>
+              <strong>Harvest guide</strong>
+              <small>See how withdrawals mature and payouts reach your wallet.</small>
+            </span>
+          </Link>
+        </aside>
+      </div>
       <AutomationDashboardView
+        embedded
         checkpointAt={checkpointAt}
         checkpointBlock={checkpointBlock}
         dataSourceLabel={LIVE_DATA_LABEL}
@@ -334,7 +402,6 @@ export function AutomationDashboard() {
         templateFilter={templateFilter}
         titles={titles}
       />
-      <DaoHarvestDashboard mode={mode} />
-    </>
+    </div>
   );
 }

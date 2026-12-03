@@ -12,4 +12,6 @@
 @import "../src/setup/setup-stepper.css";
 @import "../src/privacy/privacy.css";
 @import "../src/how-it-works/how-it-works.css";
+@import "../src/shell/workspace.css";
+@import "../src/dao-harvest/harvest-home.css";
 @source "../../../packages/ui/src";
