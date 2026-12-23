@@ -192,7 +192,7 @@ test("remembers the reconciled tip and scans only the new confirmed range", asyn
   ]);
 });
 
-test("an empty checkpoint uses the bounded initial lookback", async () => {
+test("a stale checkpoint does not make reconciliation scan the historical backlog", async () => {
   let range: bigint[] | undefined;
   const reconciler = new LiveJobReconciler(
     {
@@ -203,7 +203,7 @@ test("an empty checkpoint uses the bounded initial lookback", async () => {
       },
       getBlockByNumber: async () => undefined,
     } as never,
-    { load: async () => undefined } as never,
+    { load: async () => ({ blockNumber: 100n }) } as never,
     { projectBlock: async () => undefined } as never,
     { indexBlock: async () => undefined } as never,
     { error: () => undefined, info: () => undefined },

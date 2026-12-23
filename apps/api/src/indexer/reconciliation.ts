@@ -147,14 +147,18 @@ export class LiveJobReconciler {
       });
     }
 
-    const checkpointNext =
-      checkpoint === undefined
-        ? confirmedTip >= RECONCILIATION_INITIAL_LOOKBACK_BLOCKS
-          ? confirmedTip - RECONCILIATION_INITIAL_LOOKBACK_BLOCKS + 1n
-          : 0n
-        : checkpoint.blockNumber + 1n;
+    // The canonical indexer owns historical catch-up. Reconciliation keeps recent
+    // jobs current even when that checkpoint is far behind.
+    const recentStart =
+      confirmedTip >= RECONCILIATION_INITIAL_LOOKBACK_BLOCKS
+        ? confirmedTip - RECONCILIATION_INITIAL_LOOKBACK_BLOCKS + 1n
+        : 0n;
+    const checkpointNext = checkpoint === undefined ? 0n : checkpoint.blockNumber + 1n;
     const rememberedNext = this.#lastScanned === undefined ? 0n : this.#lastScanned + 1n;
-    const first = checkpointNext > rememberedNext ? checkpointNext : rememberedNext;
+    const first = [checkpointNext, rememberedNext].reduce(
+      (next, candidate) => (candidate > next ? candidate : next),
+      recentStart,
+    );
     if (first > confirmedTip) {
       this.#lastScanned = confirmedTip;
       return Object.freeze({

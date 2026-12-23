@@ -32,11 +32,13 @@ import {
   calculateDeadlineQuote,
   calculateRecurringQuote,
   deriveDeadlinePayloadHash,
+  deriveOperatorPayloadHash,
   deriveRecurringPayloadHash,
   hash32FromBytes,
   hash32ToBytes,
   inspectJobData,
   parseHash32,
+  unpackOperatorPayload,
 } from "@ckb-automata/core";
 import { CampaignDataV1, RecurringPayloadV1 } from "@ckb-automata/molecule";
 
@@ -166,6 +168,26 @@ function dataHex(value: Buffer): `0x${string}` {
   return `0x${value.toString("hex")}`;
 }
 
+function operatorApplicationPayload(
+  witnessField: string,
+  payloadHash: string,
+  policyScriptHash: string,
+): Uint8Array | undefined {
+  try {
+    const bytes = hexBytes(witnessField);
+    if (
+      hash32FromBytes(
+        deriveOperatorPayloadHash(hash32ToBytes(parseHash32(policyScriptHash)), bytes),
+      ) === payloadHash
+    ) {
+      return unpackOperatorPayload(bytes).applicationPayload;
+    }
+  } catch {
+    // The witness may belong to a wallet or a different policy.
+  }
+  return undefined;
+}
+
 function hashData(value: Buffer): string {
   return createHash("sha256").update(value).digest("hex");
 }
@@ -258,14 +280,21 @@ function recurringEvidence(
         const outputType = WitnessArgs.fromBytes(witness).outputType;
         if (!outputType) continue;
         const bytes = hexBytes(outputType);
+        const applicationPayload = operatorApplicationPayload(
+          outputType,
+          payloadHash,
+          policyScriptHash,
+        );
         if (
+          applicationPayload === undefined &&
           hash32FromBytes(
             deriveRecurringPayloadHash(hash32ToBytes(parseHash32(policyScriptHash)), bytes),
           ) !== payloadHash
         ) {
           continue;
         }
-        matches.set(outputType, RecurringPayloadV1.unpack(bytes));
+        const payload = applicationPayload ?? bytes;
+        matches.set(Buffer.from(payload).toString("hex"), RecurringPayloadV1.unpack(payload));
       } catch {
         // Non-Job witnesses are irrelevant to payload recovery.
       }
@@ -288,6 +317,19 @@ function deadlineEvidence(
 ): QuoteEvidence | undefined {
   const matches: { pledged: bigint; capacity: bigint }[] = [];
   for (const response of lineage) {
+    const committedCampaigns = new Set<string>();
+    for (const witness of response.transaction.witnesses) {
+      try {
+        const inputType = WitnessArgs.fromBytes(witness).inputType;
+        if (!inputType) continue;
+        const payload = operatorApplicationPayload(inputType, payloadHash, policyScriptHash);
+        if (payload?.length === 33 && payload[0] === 1) {
+          committedCampaigns.add(hash32FromBytes(payload.slice(1)));
+        }
+      } catch {
+        // Non-Job witnesses do not resolve the campaign.
+      }
+    }
     for (const [index, output] of response.transaction.outputs.entries()) {
       const type = output.type;
       const data = response.transaction.outputsData[index];
@@ -295,6 +337,7 @@ function deadlineEvidence(
       try {
         const campaignTypeHash = parseHash32(scriptToHash(type));
         if (
+          !committedCampaigns.has(campaignTypeHash) &&
           hash32FromBytes(
             deriveDeadlinePayloadHash(parseHash32(policyScriptHash), campaignTypeHash),
           ) !== payloadHash
@@ -361,8 +404,11 @@ function quoteBody(
     template === "recurring" ? requiredApplication + requiredRewards : requiredRewards;
   const currentJobCapacity = BigInt(row.capacity);
   if (
-    job.remainingBudget < jobControlledSpend ||
-    currentJobCapacity !== CONTRACT_CAPACITY.jobCellV1 + job.remainingBudget
+    job.remainingBudget < requiredRewards ||
+    currentJobCapacity < CONTRACT_CAPACITY.jobCellV1 + jobControlledSpend ||
+    job.remainingBudget > currentJobCapacity - CONTRACT_CAPACITY.jobCellV1 ||
+    (template === "deadline" &&
+      currentJobCapacity !== CONTRACT_CAPACITY.jobCellV1 + job.remainingBudget)
   ) {
     throw new Error(
       `indexed job funding is inconsistent with its committed schedule: budget=${job.remainingBudget}, spend=${jobControlledSpend}, capacity=${currentJobCapacity}`,

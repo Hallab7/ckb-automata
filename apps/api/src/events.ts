@@ -438,18 +438,7 @@ export class JobEventsService {
           });
         }
 
-        const visibleCanonical =
-          checkpoint === null
-            ? eq(jobEvents.canonical, false)
-            : or(
-                eq(jobEvents.canonical, false),
-                lte(jobEvents.blockNumber, checkpoint.blockNumber),
-              )!;
-        const clauses: SQL[] = [
-          eq(jobEvents.networkId, this.#network),
-          eq(jobEvents.jobId, jobId),
-          or(eq(jobEvents.source, "operational"), visibleCanonical)!,
-        ];
+        const clauses: SQL[] = [eq(jobEvents.networkId, this.#network), eq(jobEvents.jobId, jobId)];
         if (query.source !== undefined) clauses.push(eq(jobEvents.source, query.source));
         if (afterEventId !== undefined) {
           clauses.push(gt(jobEvents.id, BigInt(afterEventId)));
@@ -615,17 +604,7 @@ export class JobEventsService {
           });
         }
 
-        const visibleCanonical =
-          checkpoint === null
-            ? eq(jobEvents.canonical, false)
-            : or(
-                eq(jobEvents.canonical, false),
-                lte(jobEvents.blockNumber, checkpoint.blockNumber),
-              )!;
-        const clauses: SQL[] = [
-          eq(jobEvents.networkId, this.#network),
-          or(eq(jobEvents.source, "operational"), visibleCanonical)!,
-        ];
+        const clauses: SQL[] = [eq(jobEvents.networkId, this.#network)];
         if (query.jobId !== undefined) clauses.push(eq(jobEvents.jobId, query.jobId));
         if (query.source !== undefined) clauses.push(eq(jobEvents.source, query.source));
         if (cursor !== undefined) clauses.push(lt(jobEvents.id, BigInt(cursor.i)));
