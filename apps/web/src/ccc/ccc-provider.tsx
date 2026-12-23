@@ -329,6 +329,20 @@ function WalletSessionBridge({ children }: Readonly<{ children: ReactNode }>) {
       close: () => connector.close(),
       completeForReview: async (transaction) => {
         const currentSigner = requireSigner();
+        const creationWitness =
+          transaction.inputs.length === 0 ? transaction.witnesses[0] : undefined;
+        if (
+          creationWitness !== undefined &&
+          creationWitness !== "0x" &&
+          currentSigner.signType === ccc.SignerSignType.JoyId &&
+          ccc.WitnessArgs.fromBytes(creationWitness).outputType &&
+          (JSON.parse(await currentSigner.getIdentity()) as { keyType?: string }).keyType ===
+            "sub_key"
+        ) {
+          throw new Error(
+            "This automation cannot be created with a JoyID secondary device. Use your primary JoyID device or another supported wallet.",
+          );
+        }
         const completed = cccTransaction(transaction);
         await completed.completeFeeBy(currentSigner, undefined, undefined, {
           maxFeeRate: REVIEW_FEE_RATE_MAXIMUM,

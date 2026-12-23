@@ -5,6 +5,7 @@ import {
   assertRecurringCompletion,
   buildDeadlineCreation,
   buildRecurringCreation,
+  parseOperatorAutomationManifest,
   reconstructRecurringDisplayIntent,
   type DeadlineCreationRequest,
   type RecurringCreationRequest,
@@ -14,10 +15,15 @@ import {
 } from "@ckb-automata/core";
 
 import type { ApiTransactionBuild } from "@ckb-automata/api-client";
+import operatorManifest from "../../../../deploy/manifests/operator-automation-testnet.json" with { type: "json" };
 
 import { shannonsToCkb } from "./ckb-amount.ts";
 
 const TARGET_BLOCK_SECONDS = 10n;
+const PAYMENT_OPERATOR_DEPLOYMENT = Object.freeze({
+  ...parseOperatorAutomationManifest(operatorManifest),
+  manifestSha256: "803e6837a5522bf2007ac0b3cc7454476287f8ffc971f7c8c8db84ec3fc753b7",
+});
 const REBUILD_FEE = Object.freeze({
   transactionBytes: Object.freeze({ minimum: "1", maximum: "1" }),
   feeRatePerKilobyte: Object.freeze({ minimum: "0", maximum: "0" }),
@@ -315,11 +321,29 @@ export async function verifyCreationReview(
   await verifyEnvelope(artifact, request.operation);
   const chainSnapshot = snapshot(artifact);
   creationReviewExpiryBlock(artifact);
+  const intent = record(artifact.intent, "normalized intent");
   if (
     context.deployment.manifestSha256 !== chainSnapshot.manifestSha256 ||
-    context.deployment.genesisHash !== record(artifact.intent, "normalized intent")["genesisHash"]
+    context.deployment.genesisHash !== intent["genesisHash"]
   ) {
     throw new Error("API intent does not match the verified deployment manifest");
+  }
+  let operator;
+  if (intent["version"] === 2) {
+    if (
+      PAYMENT_OPERATOR_DEPLOYMENT.genesisHash !== context.deployment.genesisHash ||
+      PAYMENT_OPERATOR_DEPLOYMENT.manifestSha256 !== intent["operatorDeploymentManifestSha256"]
+    ) {
+      throw new Error("API intent does not match the verified payment operator deployment");
+    }
+    operator = {
+      deployment: PAYMENT_OPERATOR_DEPLOYMENT,
+      preferredExecutorLockHash:
+        request.value.preferredExecutorLockHash ??
+        PAYMENT_OPERATOR_DEPLOYMENT.defaultPreferredOperatorLockHash,
+    };
+  } else if (request.value.preferredExecutorLockHash !== undefined) {
+    throw new Error("API intent omitted the requested preferred executor");
   }
 
   const maximumFee = feeMaximum(artifact);
@@ -343,6 +367,7 @@ export async function verifyCreationReview(
     const build = buildRecurringCreation({
       deployment: context.deployment,
       ...request.value,
+      ...(operator === undefined ? {} : { operator }),
       creationFee: REBUILD_FEE,
     });
     same(build.intent, artifact.intent, "API recurring intent cannot be reproduced");
@@ -353,7 +378,7 @@ export async function verifyCreationReview(
     verifiedQuote(artifact, build.quote);
     assertRecurringCompletion(build, completed);
     same(
-      reconstructRecurringDisplayIntent(completed, context.deployment),
+      reconstructRecurringDisplayIntent(completed, context.deployment, operator?.deployment),
       build.displayIntent,
       "completed recurring transaction displays a different policy intent",
     );
@@ -384,6 +409,7 @@ export async function verifyCreationReview(
     const build = buildDeadlineCreation({
       deployment: context.deployment,
       ...request.value,
+      ...(operator === undefined ? {} : { operator }),
       creationFee: REBUILD_FEE,
     });
     same(build.intent, artifact.intent, "API deadline intent cannot be reproduced");

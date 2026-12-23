@@ -526,7 +526,7 @@ function buildDeadline(
         }),
       }),
       Object.freeze({
-        since: "0x0" as const,
+        since: toRpcHex(context.jobInspection.job.notBefore),
         previousOutput: Object.freeze({
           txHash: inspection.campaignCell.outPoint.txHash,
           index: toRpcHex(inspection.campaignCell.outPoint.index),

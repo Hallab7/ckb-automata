@@ -524,7 +524,9 @@ export function reconstructRecurringDisplayIntent(
   const firstNotBefore = BigInt(payload.first_not_before.toString());
   const totalRuns = BigInt(payload.total_runs.toString());
   const reward = BigInt(payload.reward.toString());
-  const remainingBudget = (amount + reward) * totalRuns;
+  const remainingBudget = reward * totalRuns;
+  const payoutTotal = amount * totalRuns;
+  const storedBudget = BigInt(job.remaining_budget.toString());
   const decodedSchedule: RecurringSchedule = {
     amount: parseShannons(amount),
     intervalBlocks: parseBlockNumber(intervalBlocks),
@@ -557,8 +559,8 @@ export function reconstructRecurringDisplayIntent(
         BigInt(job.not_after.toString())
       : BigInt(job.not_after.toString()) !== 0n) ||
     totalRuns !== BigInt(job.remaining_runs.toString()) ||
-    remainingBudget !== BigInt(job.remaining_budget.toString()) ||
-    BigInt(output.capacity) !== CONTRACT_CAPACITY.jobCellV1 + remainingBudget
+    (storedBudget !== remainingBudget && storedBudget !== remainingBudget + payoutTotal) ||
+    BigInt(output.capacity) !== CONTRACT_CAPACITY.jobCellV1 + payoutTotal + remainingBudget
   ) {
     throw new Error("recurring creation contains inconsistent display fields");
   }

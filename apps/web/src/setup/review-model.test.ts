@@ -10,6 +10,7 @@ import {
   deploymentRegistry,
   parseDeadlineCreationRequest,
   parseHash32,
+  parseOperatorAutomationManifest,
   parseRecurringCreationRequest,
   type RegisteredDeployment,
   type ScriptIdentity,
@@ -189,8 +190,9 @@ function completedTransaction(
   };
 }
 
-async function deployment(): Promise<RegisteredDeployment> {
-  const genesisHash = deploymentRegistry.genesisHashes[0];
+async function deployment(
+  genesisHash = deploymentRegistry.genesisHashes[0],
+): Promise<RegisteredDeployment> {
   assert.ok(genesisHash);
   const loaded = await deploymentRegistry.load(genesisHash);
   assert.equal(loaded.status, "ok");
@@ -198,8 +200,19 @@ async function deployment(): Promise<RegisteredDeployment> {
   return loaded.deployment;
 }
 
-test("typed recurring transaction produces the complete human-readable review", async () => {
-  const registered = await deployment();
+async function operatorDeployment() {
+  const bytes = await readFile(
+    new URL("../../../../deploy/manifests/operator-automation-testnet.json", import.meta.url),
+  );
+  return {
+    ...parseOperatorAutomationManifest(JSON.parse(bytes.toString("utf8"))),
+    manifestSha256: createHash("sha256").update(bytes).digest("hex"),
+  };
+}
+
+async function verifyRecurringReview(operatorBound: boolean) {
+  const operator = operatorBound ? await operatorDeployment() : undefined;
+  const registered = await deployment(operator?.genesisHash);
   const owner = ownerScript(registered);
   const ownerLockHash = parseHash32(`0x${"44".repeat(32)}`);
   const value = parseRecurringCreationRequest({
@@ -216,6 +229,14 @@ test("typed recurring transaction produces the complete human-readable review", 
     deployment: registered,
     ...value,
     creationFee: RECURRING_FEE,
+    ...(operator === undefined
+      ? {}
+      : {
+          operator: {
+            deployment: operator,
+            preferredExecutorLockHash: operator.defaultPreferredOperatorLockHash,
+          },
+        }),
   });
   const apiArtifact = artifact({
     operation: "create_recurring_job",
@@ -273,10 +294,15 @@ test("typed recurring transaction produces the complete human-readable review", 
         "6100000000 shannons executor reward per run",
         `Owner and final refund lock ${ownerLockHash}`,
       ],
-      network: "ckb_dev",
+      network: operatorBound ? "ckb_testnet" : "ckb_dev",
     },
   );
-});
+}
+
+test("typed recurring transaction produces the complete human-readable review", () =>
+  verifyRecurringReview(false));
+test("operator-bound typed recurring transaction produces the complete human-readable review", () =>
+  verifyRecurringReview(true));
 
 test("review rejects every changed policy field, owner input, output, and fee mutation", async () => {
   const registered = await deployment();
@@ -414,8 +440,9 @@ test("review rejects every changed policy field, owner input, output, and fee mu
   );
 });
 
-test("typed deadline transaction exposes outcome and recovery commitments", async () => {
-  const registered = await deployment();
+async function verifyDeadlineReview(operatorBound: boolean) {
+  const operator = operatorBound ? await operatorDeployment() : undefined;
+  const registered = await deployment(operator?.genesisHash);
   const owner = ownerScript(registered);
   const ownerLockHash = parseHash32(`0x${"44".repeat(32)}`);
   const value = parseDeadlineCreationRequest({
@@ -432,11 +459,17 @@ test("typed deadline transaction exposes outcome and recovery commitments", asyn
     cancelLockHash: ownerLockHash,
     reward: "6100000000",
     creatorNonce: "11",
+    ...(operator === undefined ? {} : { preferredExecutorLockHash: ownerLockHash }),
   });
   const build = buildDeadlineCreation({
     deployment: registered,
     ...value,
     creationFee: DEADLINE_FEE,
+    ...(operator === undefined
+      ? {}
+      : {
+          operator: { deployment: operator, preferredExecutorLockHash: ownerLockHash },
+        }),
   });
   const apiArtifact = artifact({
     operation: "create_deadline_job",
@@ -468,7 +501,12 @@ test("typed deadline transaction exposes outcome and recovery commitments", asyn
   assert.match(model.recovery, /381 CKB/);
   assert.match(model.recovery, /61 CKB/);
   assert.match(model.timing, /about 20 minutes/);
-});
+}
+
+test("typed deadline transaction exposes outcome and recovery commitments", () =>
+  verifyDeadlineReview(false));
+test("operator-bound typed deadline transaction exposes outcome and recovery commitments", () =>
+  verifyDeadlineReview(true));
 
 test("review uses CCC completion without invoking a wallet signature", async () => {
   const [provider, review] = await Promise.all([

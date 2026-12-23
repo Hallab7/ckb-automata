@@ -57,7 +57,7 @@ test("recurring quote accounts for every payout and reward with a terminal resid
 
   assert.equal(quote.applicationAmount.total, 60_000_000_000n);
   assert.equal(quote.rewards.total, 30_000_000_000n);
-  assert.equal(quote.remainingBudget, 90_000_000_000n);
+  assert.equal(quote.remainingBudget, 30_000_000_000n);
   assert.equal(quote.residualRefund, 38_100_000_000n);
   assert.equal(quote.maximumLockedTotal, 128_100_000_000n);
   assert.deepEqual(quote.estimatedFee, { minimum: 700n, maximum: 1_800n });

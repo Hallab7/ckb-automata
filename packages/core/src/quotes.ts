@@ -159,12 +159,8 @@ export function calculateRecurringQuote(input: RecurringQuoteInput): RecurringQu
 
   const applicationTotal = checkedShannons(amount * executions, "application total");
   const rewardTotal = checkedShannons(reward * executions, "reward total");
-  const remainingBudget = checkedShannons(
-    applicationTotal + rewardTotal,
-    "recurring remaining budget",
-  );
   const maximumLockedTotal = checkedShannons(
-    CONTRACT_CAPACITY.jobCellV1 + remainingBudget,
+    CONTRACT_CAPACITY.jobCellV1 + applicationTotal + rewardTotal,
     "recurring locked total",
   );
   const estimatedFee = estimateTransactionFeeRange(input.creationFee);
@@ -179,7 +175,7 @@ export function calculateRecurringQuote(input: RecurringQuoteInput): RecurringQu
     },
     applicationAmount: { perExecution: amount, total: applicationTotal },
     rewards: { perExecution: reward, total: rewardTotal },
-    remainingBudget,
+    remainingBudget: rewardTotal,
     residualRefund: CONTRACT_CAPACITY.jobCellV1,
     retainedTerminalCapacity: parseShannons(0n),
     estimatedFee,

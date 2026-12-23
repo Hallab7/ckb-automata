@@ -254,6 +254,7 @@ test("operator-bound deadline gives the preferred executor the first window", as
   assert.equal(takeover.status, "built");
   if (takeover.status !== "built") return;
   assert.equal(takeover.build.transaction.inputs[0]?.since, toRpcHex(parseBlockNumber(112n)));
+  assert.equal(takeover.build.transaction.inputs[2]?.since, toRpcHex(parseBlockNumber(100n)));
 });
 
 test("deadline adapter rejects contradicted claims and uncommitted refund data", async () => {

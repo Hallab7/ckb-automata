@@ -122,7 +122,7 @@ async function recurringFixture(
         }),
   });
   const remainingRuns = totalRuns - sequence;
-  const remainingBudget = (amount + reward) * remainingRuns;
+  const remainingBudget = reward * remainingRuns;
   const notBefore = first + sequence * interval;
   const initial = JobDataV1.unpack(hexToBytes(creation.jobData));
   const jobData = bytesToHex(
@@ -148,7 +148,9 @@ async function recurringFixture(
         outPoint: parseOutPoint({ txHash: `0x${"51".repeat(32)}`, index: "0" }),
         output: Object.freeze({
           ...jobOutput,
-          capacity: toRpcHex(parseShannons(CONTRACT_CAPACITY.jobCellV1 + remainingBudget)),
+          capacity: toRpcHex(
+            parseShannons(CONTRACT_CAPACITY.jobCellV1 + amount * remainingRuns + remainingBudget),
+          ),
         }),
         data: jobData,
         blockHash: createdAt.hash,
@@ -270,6 +272,11 @@ test("operator-bound recurring jobs open to other executors only after takeover"
   assert.equal(takeover.build.transaction.inputs[0]?.since, toRpcHex(parseBlockNumber(112n)));
   const successor = JobDataV1.unpack(hexToBytes(takeover.build.transaction.outputsData[2]!));
   assert.equal(BigInt(successor.not_after.toString()), 122n);
+  assert.equal(BigInt(successor.remaining_budget.toString()), 30_000_000_000n);
+  assert.equal(
+    BigInt(takeover.build.transaction.outputs[2]!.capacity),
+    CONTRACT_CAPACITY.jobCellV1 + 60_000_000_000n,
+  );
 });
 
 test("recurring adapter rejects unresolved or mismatched payload commitments", async () => {

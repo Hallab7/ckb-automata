@@ -225,6 +225,7 @@ test("top-up rejects stale, wrong-owner, no-op, and unfunded requests", async ()
     buildTopUp({
       ...baseline,
       resolver: resolver(cell),
+      budgetIncrease: "1000000000000",
       capacityIncrease: "0",
     }),
     (error: unknown) =>

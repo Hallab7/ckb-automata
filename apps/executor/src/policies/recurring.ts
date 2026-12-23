@@ -239,7 +239,9 @@ function inspectRecurring(context: ExecutorContext): RecurringInspection {
   const expectedTrigger = hash32FromBytes(deriveAbsoluteBlockTriggerHash(scheduled));
   const ownerHash = hash32FromBytes(Uint8Array.from(payload.owner_lock_hash));
   const recipientHash = hash32FromBytes(Uint8Array.from(payload.recipient_lock_hash));
-  const requiredBudget = parseShannons((amount + reward) * job.remainingRuns);
+  const requiredBudget = parseShannons(reward * job.remainingRuns);
+  const spendableCapacity =
+    parseShannons(context.snapshot.job.output.capacity) - CONTRACT_CAPACITY.jobCellV1;
   if (
     Number(payload.version) !== 1 ||
     Number(payload.final_refund_kind) !== 0 ||
@@ -261,8 +263,8 @@ function inspectRecurring(context: ExecutorContext): RecurringInspection {
     BigInt(job.notBefore) !== BigInt(scheduled) ||
     job.trigger.paramsHash !== expectedTrigger ||
     job.remainingBudget < requiredBudget ||
-    parseShannons(context.snapshot.job.output.capacity) !==
-      CONTRACT_CAPACITY.jobCellV1 + job.remainingBudget
+    spendableCapacity < requiredBudget + amount * job.remainingRuns ||
+    job.remainingBudget > spendableCapacity - amount * (job.remainingRuns - 1n)
   ) {
     throw new RecurringAdapterError(
       "INVALID_RECURRING_JOB",
@@ -354,7 +356,7 @@ function buildRecurring(
   } else {
     const sequence = job.sequence + 1n;
     const remainingRuns = job.remainingRuns - 1n;
-    const remainingBudget = parseShannons(job.remainingBudget - consumed);
+    const remainingBudget = parseShannons(job.remainingBudget - reward);
     const first = parseBlockNumber(inspection.payload.first_not_before.toString());
     const interval = parseBlockNumber(inspection.payload.interval_blocks.toString());
     const notBefore = parseBlockNumber(first + sequence * interval);
