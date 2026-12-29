@@ -9,6 +9,9 @@ import { loadOperatorAutomationDeployment } from "../operator-automation-manifes
 import { CsrChain } from "./chain.ts";
 import { CsrWorker } from "./worker.ts";
 
+const SUPPORTED_OPERATOR_MANIFEST =
+  "803e6837a5522bf2007ac0b3cc7454476287f8ffc971f7c8c8db84ec3fc753b7";
+
 function required(name: string) {
   const value = process.env[name];
   if (!value) throw new Error(`Missing ${name}`);
@@ -88,6 +91,9 @@ async function run() {
       chain.reader,
       TESTNET_GENESIS_HASH,
     );
+    if (operator.manifestSha256 !== SUPPORTED_OPERATOR_MANIFEST) {
+      throw new Error("CSR only supports the pinned CKAutomata operator-automation deployment");
+    }
     const sponsor = await chain.verify(loaded.deployment, serviceCode, manifest);
     const [registeredSponsor] = await sql`
       SELECT 1 FROM operator_registrations WHERE network_id='ckb_testnet' AND lock_hash=${sponsor.hash()}

@@ -87,6 +87,13 @@ export class CsrChain {
         throw new Error("CSR deployment script is missing or mismatched");
       }
     }
+    for (const name of ["demo-campaign-type", "campaign-lock"] as const) {
+      const contract = deployment.contracts[name];
+      const cell = await this.reader.getCellLive(contract.cellDep.outPoint);
+      if (!cell || hashCkb(cell.outputData) !== contract.script.codeHash) {
+        throw new Error("CKAutomata campaign dependency is missing or mismatched");
+      }
+    }
     const service = await this.reader.getCellLive(serviceCode);
     if (!service || hashCkb(service.outputData) !== CSR_SERVICE_ID) {
       throw new Error("CSR payment service code is missing or mismatched");

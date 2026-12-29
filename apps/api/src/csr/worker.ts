@@ -34,6 +34,7 @@ export class CsrWorker {
   private readonly operator: OperatorAutomationDeployment;
   private readonly sponsor: Script;
   private readonly limits: CsrLimits;
+  private cursor: { block: bigint; job: string } | undefined;
 
   constructor(
     sql: postgres.Sql,
@@ -66,12 +67,13 @@ export class CsrWorker {
       throw new Error("CSR requires a current chain indexer");
     }
     const stable = tip.number - depth + 1n;
-    const jobs = await this.chain.jobs();
     const pending = await this.sql<Sponsorship[]>`
       SELECT job_id, payment_key, tx_hash, signed_tx, job_data, state
       FROM csr_sponsorships WHERE state IN ('pending', 'funded')
       ORDER BY created_at
     `;
+    if (!provision && pending.length === 0) return;
+    const jobs = await this.chain.jobs();
     for (const item of pending) {
       const funded = decodeJob(item.job_data);
       if (funded.refundLockHash !== this.sponsor.hash())
@@ -124,8 +126,8 @@ export class CsrWorker {
       }
     }
     if (!provision) return;
-    let cursorBlock = this.limits.startBlock;
-    let cursorJob = "";
+    let cursorBlock = this.cursor?.block ?? this.limits.startBlock;
+    let cursorJob = this.cursor?.job ?? "";
     for (let page = 0; page < 8; page += 1) {
       const batch = await this.sql<
         {
@@ -236,12 +238,17 @@ export class CsrWorker {
           return built.signed;
         });
         if (prepared) {
+          this.cursor = { block: cursorBlock, job: cursorJob };
           await this.chain.broadcast(prepared);
           console.log("CSR sponsorship submitted", candidate.job_id, prepared.hash());
           return;
         }
       }
-      if (batch.length < 64) break;
+      if (batch.length < 64) {
+        this.cursor = undefined;
+        return;
+      }
     }
+    this.cursor = { block: cursorBlock, job: cursorJob };
   }
 }
