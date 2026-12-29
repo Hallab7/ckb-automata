@@ -89,6 +89,7 @@ export async function planCsrPayment(input: {
   outputIndex: number;
   jobId: Hex;
   sponsor: Script;
+  excludedRecipientLocks?: readonly Hash32[];
   tip: bigint;
   liveJob: Cell;
   resolveLock(hash: Hash32): Promise<Script | undefined>;
@@ -229,6 +230,7 @@ export async function planCsrPayment(input: {
   const refundLockHash = sponsor.hash();
   if (
     recipientHash === refundLockHash ||
+    input.excludedRecipientLocks?.includes(recipientHash) ||
     job.cancelLockHash === refundLockHash ||
     envelope.selection.preferredExecutorLockHash === refundLockHash
   )

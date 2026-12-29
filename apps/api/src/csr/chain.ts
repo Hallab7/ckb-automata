@@ -8,9 +8,11 @@ import {
   ClientPublicTestnet,
   Script,
   SignerCkbPrivateKey,
+  OutPoint,
   Transaction,
   WitnessArgs,
   hashCkb,
+  bytesFrom,
   hexFrom,
   type Cell,
   type Hex,
@@ -32,6 +34,11 @@ const REFUND_FEE = 10_000n;
 export function paymentKey(payload: Hex): string {
   if (!/^0x434b41310[12][0-9a-f]{72}/.test(payload)) throw new Error("invalid CSR payment payload");
   return payload.slice(0, 84);
+}
+
+export function csrCapacity(job: CsrJob): bigint {
+  const { cellOutput } = jobCell({ deployment: deploymentJson, serviceId: CSR_SERVICE_ID, job });
+  return CellOutput.from(cellOutput).capacity + CREATE_FEE;
 }
 
 export class CsrChain {
@@ -94,6 +101,7 @@ export class CsrChain {
     ) {
       throw new Error("CSR service manifest is missing or mismatched");
     }
+    assertManifestBinding(manifest.outputData, serviceCode);
     return (await this.#signer.getRecommendedAddressObj()).script;
   }
 
@@ -224,6 +232,41 @@ export class CsrChain {
     if ((await this.reader.send(transactionLike(tx), "passthrough")) !== tx.hash()) {
       throw new Error("CSR node returned a different transaction hash");
     }
+  }
+}
+
+export function assertManifestBinding(data: Hex, serviceCode: OutPointLike) {
+  const bytes = bytesFrom(data);
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const fields = 14;
+  const header = 4 * (fields + 1);
+  if (
+    bytes.length < header ||
+    view.getUint32(0, true) !== bytes.length ||
+    view.getUint32(4, true) !== header
+  )
+    throw new Error("Malformed CSR service manifest");
+  const offsets = Array.from({ length: fields }, (_, index) => view.getUint32(4 + index * 4, true));
+  offsets.push(bytes.length);
+  if (offsets.some((value, index) => index > 0 && value < offsets[index - 1]!)) {
+    throw new Error("Malformed CSR service manifest offsets");
+  }
+  const field = (index: number) => {
+    const start = offsets[index]!;
+    const end = offsets[index + 1]!;
+    if (start > end || end > bytes.length) throw new Error("Malformed CSR service manifest");
+    return bytes.slice(start, end);
+  };
+  if (
+    hexFrom(field(0)) !== "0x01" ||
+    hexFrom(field(1)) !== CSR_SERVICE_ID ||
+    hexFrom(field(2)) !== hexFrom(OutPoint.from(serviceCode).toBytes()) ||
+    hexFrom(field(3)) !== "0x00000000" ||
+    hexFrom(field(4)) !== "0x00000000" ||
+    hexFrom(field(5)) !== "0x00000000" ||
+    hexFrom(field(13)) !== "0x00"
+  ) {
+    throw new Error("CSR manifest does not describe the approved single-binary service");
   }
 }
 

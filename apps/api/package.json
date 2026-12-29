@@ -10,6 +10,7 @@
     "db:register-lock": "node src/database/register-lock-cli.ts",
     "db:rollback": "node src/database/cli.ts down",
     "start": "node dist/main.js",
+    "csr:worker": "node dist/csr/cli.js",
     "test": "node --test src/**/*.test.ts",
     "test:integration": "node --test --test-concurrency=1 integration/*.test.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit"

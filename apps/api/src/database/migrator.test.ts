@@ -103,7 +103,8 @@ test("repository migrations retain confirmation policy and register the harvest 
     assert.match(sql, /f3e4e82e/);
     assert.match(sql, /10639e08/);
   }
-  assert.equal(latest?.version, 22);
+  assert.equal(latest?.version, 23);
+  assert.match(latest.upSql, /CREATE UNIQUE INDEX csr_sponsorships_single_pending_idx/);
   assert.equal(harvestV2Projection?.name, "dao_harvest_v2_projection");
   assert.match(harvestV2Projection?.upSql ?? "", /CREATE TABLE dao_harvest_v2_events/);
   assert.match(harvestV2Projection?.upSql ?? "", /CREATE TABLE dao_harvest_v2_jobs/);
