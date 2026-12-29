@@ -9,6 +9,7 @@ runs:
       with:
         node-version-file: .node-version
         check-latest: false
+        package-manager-cache: false
 
     - name: Verify pnpm version
       shell: bash
