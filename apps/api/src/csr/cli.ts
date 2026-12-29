@@ -31,6 +31,13 @@ function point(name: string) {
 }
 
 async function run() {
+  const [command, ...extraArgs] = process.argv.slice(2);
+  if (
+    extraArgs.length ||
+    (command !== undefined && command !== "--check" && command !== "--status")
+  ) {
+    throw new Error("CSR worker accepts only --check or --status");
+  }
   const provision = process.env["CSR_SPONSOR_ENABLED"] === "true";
   if (
     process.env["CKB_NETWORK"] !== "ckb_testnet" ||
@@ -112,7 +119,19 @@ async function run() {
     if (network?.genesis_hash !== TESTNET_GENESIS_HASH)
       throw new Error("Database testnet identity mismatch");
     const worker = new CsrWorker(sql, chain, loaded.deployment, operator, sponsor, limits);
-    if (process.argv.includes("--check")) {
+    if (command === "--status") {
+      const totals = await sql`
+        SELECT state, count(*)::integer AS jobs, sum(reserved_capacity)::text AS shannons
+        FROM csr_sponsorships GROUP BY state ORDER BY state
+      `;
+      const active = await sql`
+        SELECT job_id, tx_hash, reserved_capacity::text, state, created_at
+        FROM csr_sponsorships WHERE state IN ('pending','funded') ORDER BY created_at LIMIT 100
+      `;
+      console.log(JSON.stringify({ newSponsorship: provision, totals, active }));
+      return;
+    }
+    if (command === "--check") {
       await sql`SELECT 1 FROM csr_sponsorships LIMIT 1`;
       const [chainTip, indexerTip] = await Promise.all([
         chain.reader.getTipHeader(),

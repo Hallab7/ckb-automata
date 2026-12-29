@@ -39,7 +39,7 @@ Use `--check` to verify deployment and service manifest pins, sponsor separation
 
 ## Monitor and recover
 
-Use the sponsor’s public submission logs and the `csr_sponsorships` table to track the reserved amount, creation transaction, and status. Use the CSR runner dashboard and CKAutomata activity to distinguish empty checks and runner failures from successful payments. A single database reservation prevents a replacement sponsorship while the worker is resolving an uncertain broadcast. The worker retries the same signed transaction when the node has no transaction record and the sponsor has enabled submissions. If the transaction remains uncertain through expiry, reconcile the stored hash and its funding input before intervening.
+Use `pnpm --filter @ckb-automata/api csr:worker --status` and the sponsor’s submission logs to track the reserved amount, creation transaction, and status. Use the CSR runner dashboard and CKAutomata activity to distinguish empty checks and runner failures from successful payments. A single database reservation prevents a replacement sponsorship while the worker is resolving an uncertain broadcast. The worker retries the same signed transaction when the node has no transaction record and the sponsor has enabled submissions. If the transaction remains uncertain through expiry, reconcile the stored hash and its funding input before intervening.
 
 Drain and reconcile every pending and funded sponsorship before rolling back migration 23. Preserve a copy of the sponsorship records for unsettled chain transactions.
 
